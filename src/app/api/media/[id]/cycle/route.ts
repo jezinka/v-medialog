@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
 import { downloadCover } from "@/lib/covers";
+import { numberSeasons } from "@/db/season-numbering";
 import { parseRouteId, jsonError } from "@/lib/api-helpers";
 import { BOOK_TYPES } from "@/lib/utils";
 import { cycleId, parseCycleVolumes, type CycleVolume } from "@/lib/lubimyczytac-cycle";
@@ -27,8 +28,9 @@ async function fetchCycleVolumes(serieId: number): Promise<CycleVolume[]> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const { data } = await res.json() as { data?: { content?: string; left?: number } };
     volumes.push(...parseCycleVolumes(data?.content ?? ""));
-    if (!data?.left) break;
+    if (!data?.left) return volumes;
   }
+  console.warn(`[cycle] ${serieId}: stopped after ${MAX_PAGES} pages, some volumes left out`);
   return volumes;
 }
 
@@ -55,28 +57,33 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
     if (volumes.length === 0) return jsonError("Nie znaleziono tomów w cyklu", 422);
 
-    // Covers are downloaded before the transaction (it must stay synchronous)
-    const covers = await Promise.all(volumes.map((v) => (v.coverUrl ? downloadCover(v.coverUrl) : null)));
+    // Parts added by hand have no number: number them as shown (1, 2, …) so they match volumes
+    if (!sqlite.transaction(() => numberSeasons(sqlite, mediaId, false))()) {
+      return jsonError("Części mają kolidujące numery — popraw je ręcznie przed importem cyklu", 409);
+    }
+    const partCovers = new Map(
+      (sqlite.prepare(`SELECT season_number, cover_url FROM seasons WHERE media_id=?`)
+        .all(mediaId) as { season_number: number; cover_url: string | null }[]).map((s) => [s.season_number, s.cover_url]),
+    );
+
+    // Only missing covers, one at a time (outside the transaction, which must stay synchronous)
+    const covers = new Map<number, string | null>();
+    for (const v of volumes) {
+      if (v.coverUrl && !covers.has(v.number) && !partCovers.get(v.number)) {
+        covers.set(v.number, await downloadCover(v.coverUrl));
+      }
+    }
 
     const result = sqlite.transaction(() => {
-      const existing = new Map(
-        (sqlite.prepare(`SELECT id, season_number, cover_url FROM seasons WHERE media_id=? AND season_number IS NOT NULL`)
-          .all(mediaId) as { id: number; season_number: number; cover_url: string | null }[])
-          .map((s) => [s.season_number, s]),
-      );
-      const insert = sqlite.prepare(`INSERT INTO seasons (media_id, season_number, cover_url, want_to_watch) VALUES (?, ?, ?, 0)`);
-      const setCover = sqlite.prepare(`UPDATE seasons SET cover_url=? WHERE id=?`);
+      const insert = sqlite.prepare(`INSERT INTO seasons (media_id, season_number, cover_url, want_to_watch)
+        SELECT ?, ?, ?, 0 WHERE NOT EXISTS (SELECT 1 FROM seasons WHERE media_id=? AND season_number=?)`);
+      const setCover = sqlite.prepare(`UPDATE seasons SET cover_url=? WHERE media_id=? AND season_number=? AND cover_url IS NULL`);
       let added = 0;
-      volumes.forEach((v, i) => {
-        const s = existing.get(v.number);
-        if (!s) {
-          insert.run(mediaId, v.number, covers[i]);
-          existing.set(v.number, { id: -1, season_number: v.number, cover_url: covers[i] });
-          added++;
-        } else if (!s.cover_url && covers[i] && s.id > 0) {
-          setCover.run(covers[i], s.id);
-        }
-      });
+      for (const v of volumes) {
+        const cover = covers.get(v.number) ?? null;
+        added += insert.run(mediaId, v.number, cover, mediaId, v.number).changes;
+        if (cover) setCover.run(cover, mediaId, v.number);
+      }
       return { added, total: volumes.length };
     })();
 
