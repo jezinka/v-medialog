@@ -24,6 +24,48 @@ export default function SeasonsSection({ media, seasons, onEditSeason, onChanged
   const [selectedPartId, setSelectedPartId] = useState<number | null>(null);
   const [addSeasonForm, setAddSeasonForm] = useState({ season_number: "", title: "" });
   const [addSeasonLoading, setAddSeasonLoading] = useState(false);
+  const [cycleUrl, setCycleUrl] = useState("");
+  const [cycleLoading, setCycleLoading] = useState(false);
+
+  const handleImportCycle = async () => {
+    setCycleLoading(true);
+    try {
+      const res = await fetch(`/api/media/${media.id}/cycle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: cycleUrl.trim() }),
+      });
+      const data = await res.json() as { added?: number; total?: number; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Błąd importu cyklu");
+      toast(`Dodano ${data.added} z ${data.total} tomów ✓`, "success");
+      setCycleUrl("");
+      await onChanged();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setCycleLoading(false);
+    }
+  };
+
+  const cycleForm = isBook && (
+    <div className="mt-2 flex gap-2">
+      <input
+        type="url"
+        value={cycleUrl}
+        onChange={(e) => setCycleUrl(e.target.value)}
+        placeholder="Pobierz tomy z cyklu lubimyczytac.pl (URL)…"
+        aria-label="Link do cyklu na lubimyczytac.pl"
+        className="input flex-1 px-2 py-1 text-xs"
+      />
+      <button
+        onClick={handleImportCycle}
+        disabled={cycleLoading || !cycleUrl.trim()}
+        className="btn-primary text-xs px-3 py-1"
+      >
+        {cycleLoading ? "Pobieram..." : "Pobierz tomy"}
+      </button>
+    </div>
+  );
 
   const handleAddSeason = async () => {
     setAddSeasonLoading(true);
@@ -153,7 +195,7 @@ export default function SeasonsSection({ media, seasons, onEditSeason, onChanged
     </>
   );
 
-  if (seasons.length === 0) return null;
+  if (seasons.length === 0) return cycleForm || null;
   return (
     <div>
       {!hasSeasonNumbers(media.media_type) && seasons.length === 1 && !seasons[0].cover_url ? (
@@ -273,6 +315,7 @@ export default function SeasonsSection({ media, seasons, onEditSeason, onChanged
           </div>
         </div>
       )}
+      {cycleForm}
     </div>
   );
 }
