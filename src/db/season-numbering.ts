@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
-import { SCREEN_TYPES, hasSeasonNumbers } from "../lib/utils";
-import { planSeasonNumbers } from "../lib/season-numbering";
+import { SCREEN_TYPES, hasSeasonNumbers } from "../lib/utils.ts";
+import { planSeasonNumbers } from "../lib/season-numbering.ts";
 
 type SeasonNumberRow = { id: number; season_number: number | null };
 
@@ -25,13 +25,20 @@ function mediaType(db: Database.Database, mediaId: number): string {
 export function nextSeasonNumber(db: Database.Database, mediaId: number): number | null {
   const type = mediaType(db, mediaId);
   if (!hasSeasonNumbers(type)) return null;
-  const rows = orderedSeasons(db, mediaId);
-  if (rows.length === 0) return null;
-  const plan = planSeasonNumbers(rows, SCREEN_TYPES.includes(type));
-  if (plan) {
-    const update = db.prepare(`UPDATE seasons SET season_number=? WHERE id=?`);
-    for (const p of plan) update.run(p.season_number, p.id);
-  }
+  if (orderedSeasons(db, mediaId).length === 0) return null;
+  numberSeasons(db, mediaId, SCREEN_TYPES.includes(type));
   const { max } = db.prepare(`SELECT MAX(season_number) AS max FROM seasons WHERE media_id=?`).get(mediaId) as { max: number | null };
   return (max ?? 0) + 1;
+}
+
+/**
+ * Gives the unnumbered seasons of a media their position as a number (in display order).
+ * Returns false, changing nothing, when a number would clash with an existing one.
+ */
+export function numberSeasons(db: Database.Database, mediaId: number, hasSpecials: boolean): boolean {
+  const plan = planSeasonNumbers(orderedSeasons(db, mediaId), hasSpecials);
+  if (!plan) return false;
+  const update = db.prepare(`UPDATE seasons SET season_number=? WHERE id=?`);
+  for (const p of plan) update.run(p.season_number, p.id);
+  return true;
 }
