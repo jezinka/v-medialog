@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { downloadCover } from "@/lib/covers";
+import { decodeHtmlEntities } from "@/lib/html-entities";
 
 export interface LubimyczytacData {
   title: string;
@@ -13,18 +14,6 @@ function extractMeta(html: string, property: string): string | null {
   const re = new RegExp(`<meta[^>]+(?:property|name)=["']${property}["'][^>]+content=["']([^"']+)["']`, "i");
   const m = re.exec(html) ?? new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${property}["']`, "i").exec(html);
   return m ? decodeHtmlEntities(m[1]) : null;
-}
-
-function decodeHtmlEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&oacute;/g, "ó")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
 }
 
 function extractBookJsonLd(html: string): Record<string, unknown> | null {
@@ -112,7 +101,7 @@ export async function POST(req: NextRequest) {
     original_title: originalTitle,
     author: authorRaw ?? null,
     cover_url,
-    description: description ? description.slice(0, 1000) : null,
+    description: description ? decodeHtmlEntities(description).slice(0, 1000) : null,
   };
 
   return NextResponse.json(data);
