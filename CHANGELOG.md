@@ -7,6 +7,7 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 ## Niewdrożone
 
 - Książka albo komiks może pobrać wszystkie tomy cyklu z lubimyczytac.pl: wklej link do cyklu pod „Częściami”, a każdy tom dojdzie jako numerowana część z okładką (tomy już dodane nie są dublowane).
+- Opis pobrany z lubimyczytac.pl nie pokazuje już kodów HTML w rodzaju „&ndash;” — zamiast nich są właściwe znaki (myślnik, cudzysłów itp.).
 
 ## 2026-11-26
 
