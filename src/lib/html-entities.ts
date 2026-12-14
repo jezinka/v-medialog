@@ -12,8 +12,11 @@ export function decodeHtmlEntities(s: string): string {
   do {
     prev = s;
     s = s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
-      e[0] !== "#" ? NAMED[e] ?? m
-        : String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))));
+{
+        if (e[0] !== "#") return NAMED[e] ?? m;
+        const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+        return n <= 0x10ffff ? String.fromCodePoint(n) : m; // out of range: keep as text
+      });
   } while (s !== prev);
   return s;
 }
