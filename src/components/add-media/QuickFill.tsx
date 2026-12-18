@@ -54,7 +54,7 @@ export default function QuickFill({ onFilled }: {
     setTmdbCandidates(null);
     try {
       // Search series and movies at once; the info route answers with candidates or, for a single hit, its details
-      const found = await Promise.all((["series", "movie"] as const).map(async (type): Promise<TypedCandidate[]> => {
+      const found = await Promise.allSettled((["series", "movie"] as const).map(async (type): Promise<TypedCandidate[]> => {
         const res = await fetch(`/api/tmdb/info?title=${encodeURIComponent(value)}&type=${type}`);
         const data = await res.json() as TmdbInfoResult & { candidates?: TmdbCandidate[]; error?: string };
         if (res.status === 404) return [];
@@ -68,8 +68,13 @@ export default function QuickFill({ onFilled }: {
           type,
         }];
       }));
-      const all = found.flat();
-      if (!all.length) { toast(`Nie znaleziono "${value}"`, "error"); return; }
+      // One failed search (e.g. a timeout) still shows what the other found
+      const all = found.flatMap((r) => r.status === "fulfilled" ? r.value : []);
+      const failed = found.find((r): r is PromiseRejectedResult => r.status === "rejected");
+      if (!all.length) {
+        toast(failed ? (failed.reason as Error).message || "Błąd połączenia z TMDB" : `Nie znaleziono "${value}"`, "error");
+        return;
+      }
       if (all.length === 1) return await fetchTmdbDetails(all[0].tmdb_id, all[0].type);
       setTmdbCandidates(all);
     } catch (e) {
@@ -105,7 +110,7 @@ export default function QuickFill({ onFilled }: {
             type="text"
             value={tmdbUrl}
             onChange={(e) => setTmdbUrl(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleTmdbFetch()}
+            onKeyDown={(e) => e.key === "Enter" && !tmdbLoading && handleTmdbFetch()}
             placeholder="np. Inception lub https://www.themoviedb.org/movie/..."
             className="input flex-1 px-3 py-1.5 text-xs"
           />

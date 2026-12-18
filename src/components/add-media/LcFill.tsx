@@ -44,7 +44,7 @@ export default function LcFill({ onData, placeholder, buttonLabel = "Pobierz" }:
           type="text"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && fetchLc(value)}
+          onKeyDown={(e) => e.key === "Enter" && !loading && fetchLc(value)}
           placeholder={placeholder}
           className="input flex-1 px-3 py-1.5 text-xs"
         />
