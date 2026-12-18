@@ -6,6 +6,11 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- „Uzupełnij z lubimyczytac.pl” przyjmuje też sam tytuł: pokazuje listę wyników wyszukiwania z okładkami i autorami, z której wybierasz właściwą książkę.
+- „Uzupełnij z TMDB” po tytule pokazuje listę pasujących seriali i filmów do wyboru, zamiast brać pierwszy wynik.
+- Książka albo komiks może pobrać wszystkie tomy cyklu z lubimyczytac.pl: wklej link do cyklu pod „Częściami”, a każdy tom dojdzie jako numerowana część z okładką (tomy już dodane nie są dublowane).
+- Opis pobrany z lubimyczytac.pl nie pokazuje już kodów HTML w rodzaju „&ndash;” — zamiast nich są właściwe znaki (myślnik, cudzysłów itp.).
+
 ## 2026-11-26
 
 - Na liście „Do obejrzenia” każdy serial jest już tylko raz: trafia pod platformę, na której jest najwięcej seriali z listy, a pod tytułem widać wszystkie serwisy, gdzie jest dostępny.

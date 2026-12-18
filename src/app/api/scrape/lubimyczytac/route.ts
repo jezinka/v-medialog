@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { downloadCover } from "@/lib/covers";
+import { decodeHtmlEntities } from "@/lib/html-entities";
+import { parseLcInput, parseSearchResults } from "@/lib/lubimyczytac-search";
 
 export interface LubimyczytacData {
   title: string;
@@ -13,18 +15,6 @@ function extractMeta(html: string, property: string): string | null {
   const re = new RegExp(`<meta[^>]+(?:property|name)=["']${property}["'][^>]+content=["']([^"']+)["']`, "i");
   const m = re.exec(html) ?? new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${property}["']`, "i").exec(html);
   return m ? decodeHtmlEntities(m[1]) : null;
-}
-
-function decodeHtmlEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&oacute;/g, "ó")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
 }
 
 function extractBookJsonLd(html: string): Record<string, unknown> | null {
@@ -48,6 +38,18 @@ function extractOriginalTitle(html: string): string | null {
   return m[1].replace(/<[^>]+>/g, "").trim() || null;
 }
 
+async function fetchPage(url: string): Promise<string> {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (compatible; MediaLog/1.0)",
+      "Accept-Language": "pl,en;q=0.9",
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
 export async function POST(req: NextRequest) {
   let url: string;
   try {
@@ -56,21 +58,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Nieprawidłowe żądanie" }, { status: 400 });
   }
 
-  if (!url || !url.includes("lubimyczytac.pl")) {
+  const input = url?.trim();
+  if (!input) {
+    return NextResponse.json({ error: "Podaj link do lubimyczytac.pl albo tytuł" }, { status: 400 });
+  }
+  const parsed = parseLcInput(input);
+  if (!parsed) {
     return NextResponse.json({ error: "Podaj link do lubimyczytac.pl" }, { status: 400 });
   }
 
   let html: string;
   try {
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; MediaLog/1.0)",
-        "Accept-Language": "pl,en;q=0.9",
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    html = await res.text();
+    if ("title" in parsed) {
+      // A title returns the search hits to pick from; the picked one comes back here as a link
+      const candidates = parseSearchResults(
+        await fetchPage(`https://lubimyczytac.pl/szukaj/ksiazki?phrase=${encodeURIComponent(parsed.title)}`),
+      );
+      if (!candidates.length) return NextResponse.json({ error: `Nie znaleziono "${parsed.title}"` }, { status: 404 });
+      return NextResponse.json({ candidates });
+    }
+    html = await fetchPage(parsed.link);
   } catch (e) {
     return NextResponse.json({ error: `Błąd pobierania strony: ${(e as Error).message}` }, { status: 502 });
   }
@@ -112,7 +119,7 @@ export async function POST(req: NextRequest) {
     original_title: originalTitle,
     author: authorRaw ?? null,
     cover_url,
-    description: description ? description.slice(0, 1000) : null,
+    description: description ? decodeHtmlEntities(description).slice(0, 1000) : null,
   };
 
   return NextResponse.json(data);

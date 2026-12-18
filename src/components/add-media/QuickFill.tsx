@@ -4,99 +4,81 @@ import { toast } from "../Toast";
 import type { MediaForm } from "./CreateMediaForm";
 import type { TmdbCandidate } from "@/lib/tmdb";
 import type { TmdbInfoResult } from "@/app/api/tmdb/info/route";
+import CandidatePicker from "./CandidatePicker";
+import LcFill from "./LcFill";
 
-/** Fills the new-media form from a lubimyczytac.pl link or a TMDB link / title. */
+type TmdbType = "movie" | "series";
+type TypedCandidate = TmdbCandidate & { type: TmdbType };
+
+/** Fills the new-media form from a lubimyczytac.pl or TMDB link / title. */
 export default function QuickFill({ onFilled }: {
   onFilled: (update: (f: MediaForm) => MediaForm, source: "lubimyczytac" | "tmdb") => void;
 }) {
-  const [lcUrl, setLcUrl] = useState("");
-  const [lcLoading, setLcLoading] = useState(false);
   const [tmdbUrl, setTmdbUrl] = useState("");
   const [tmdbLoading, setTmdbLoading] = useState(false);
+  const [tmdbCandidates, setTmdbCandidates] = useState<TypedCandidate[] | null>(null);
 
-  const handleLcFetch = async () => {
-    if (!lcUrl.trim()) return;
-    setLcLoading(true);
+  const fetchTmdbDetails = async (tmdbId: number, type: TmdbType) => {
+    setTmdbLoading(true);
+    setTmdbCandidates(null);
     try {
-      const res = await fetch("/api/scrape/lubimyczytac", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: lcUrl.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) { toast(data.error ?? "Błąd scrapowania", "error"); return; }
+      const res = await fetch(`/api/tmdb/info?tmdb_id=${tmdbId}&type=${type}`);
+      const data = await res.json() as TmdbInfoResult & { error?: string };
+      if (!res.ok) { toast(data.error ?? "Błąd TMDB", "error"); return; }
       onFilled((f) => ({
         ...f,
         title: data.title || f.title,
         original_title: data.original_title || f.original_title,
-        author: data.author || f.author,
-        cover_url: data.cover_url || f.cover_url,
-        description: data.description || f.description,
-        media_type: "book",
-      }), "lubimyczytac");
+        author: data.director || f.author,
+        cover_url: data.poster_url || f.cover_url,
+        description: data.overview || f.description,
+        media_type: type,
+        tmdb_id: String(tmdbId),
+      }), "tmdb");
       toast("Dane pobrane ✓", "success");
     } catch {
-      toast("Błąd połączenia", "error");
+      toast("Błąd połączenia z TMDB", "error");
     } finally {
-      setLcLoading(false);
+      setTmdbLoading(false);
     }
   };
 
   const handleTmdbFetch = async () => {
-    if (!tmdbUrl.trim()) return;
+    const value = tmdbUrl.trim();
+    if (!value) return;
+
+    const match = value.match(/themoviedb\.org\/(movie|tv)\/(\d+)/);
+    if (match) return fetchTmdbDetails(Number(match[2]), match[1] === "movie" ? "movie" : "series");
+
     setTmdbLoading(true);
+    setTmdbCandidates(null);
     try {
-      const value = tmdbUrl.trim();
-      const applyTmdbData = (data: TmdbInfoResult, type: "movie" | "series", tmdbId: string) => {
-        onFilled((f) => ({
-          ...f,
-          title: data.title || f.title,
-          original_title: data.original_title || f.original_title,
-          author: data.director || f.author,
-          cover_url: data.poster_url || f.cover_url,
-          description: data.overview || f.description,
-          media_type: type,
-          tmdb_id: tmdbId,
-        }), "tmdb");
-      };
-
-      const match = value.match(/themoviedb\.org\/(movie|tv)\/(\d+)/);
-      if (match) {
-        const [, tmdbType, tmdbId] = match;
-        const type = tmdbType === "movie" ? "movie" : "series";
-        const res = await fetch(`/api/tmdb/info?tmdb_id=${tmdbId}&type=${type}`);
-        const data = await res.json();
-        if (!res.ok) { toast(data.error ?? "Błąd TMDB", "error"); return; }
-        applyTmdbData(data, type, tmdbId);
-        toast("Dane pobrane ✓", "success");
-        return;
-      }
-
-      let resolved:
-        | { data: TmdbInfoResult & { candidates?: TmdbCandidate[] }; type: "series" | "movie" }
-        | null = null;
-      for (const type of ["series", "movie"] as const) {
+      // Search series and movies at once; the info route answers with candidates or, for a single hit, its details
+      const found = await Promise.allSettled((["series", "movie"] as const).map(async (type): Promise<TypedCandidate[]> => {
         const res = await fetch(`/api/tmdb/info?title=${encodeURIComponent(value)}&type=${type}`);
         const data = await res.json() as TmdbInfoResult & { candidates?: TmdbCandidate[]; error?: string };
-        if (res.ok) { resolved = { data, type }; break; }
-        if (res.status !== 404) { toast(data.error ?? "Błąd TMDB", "error"); return; }
+        if (res.status === 404) return [];
+        if (!res.ok) throw new Error(data.error ?? "Błąd TMDB");
+        if (data.candidates) return data.candidates.map((c) => ({ ...c, type }));
+        return [{
+          tmdb_id: data.tmdb_id,
+          name: data.title,
+          first_air_date: data.first_air_date ?? data.release_date ?? "",
+          poster_path: data.poster_url,
+          type,
+        }];
+      }));
+      // One failed search (e.g. a timeout) still shows what the other found
+      const all = found.flatMap((r) => r.status === "fulfilled" ? r.value : []);
+      const failed = found.find((r): r is PromiseRejectedResult => r.status === "rejected");
+      if (!all.length) {
+        toast(failed ? (failed.reason as Error).message || "Błąd połączenia z TMDB" : `Nie znaleziono "${value}"`, "error");
+        return;
       }
-      if (!resolved) { toast(`Nie znaleziono "${value}"`, "error"); return; }
-
-      let finalData = resolved.data;
-      if (finalData.candidates?.length) {
-        // ponytail: pick first candidate; add picker UI only if this proves too often wrong
-        const picked = finalData.candidates[0];
-        const detailRes = await fetch(`/api/tmdb/info?tmdb_id=${picked.tmdb_id}&type=${resolved.type}`);
-        const detailData = await detailRes.json();
-        if (!detailRes.ok) { toast(detailData.error ?? "Błąd TMDB", "error"); return; }
-        finalData = detailData as TmdbInfoResult;
-      }
-
-      applyTmdbData(finalData, resolved.type, String(finalData.tmdb_id));
-      toast("Dane pobrane ✓", "success");
-    } catch {
-      toast("Błąd połączenia z TMDB", "error");
+      if (all.length === 1) return await fetchTmdbDetails(all[0].tmdb_id, all[0].type);
+      setTmdbCandidates(all);
+    } catch (e) {
+      toast((e as Error).message || "Błąd połączenia z TMDB", "error");
     } finally {
       setTmdbLoading(false);
     }
@@ -106,25 +88,19 @@ export default function QuickFill({ onFilled }: {
     <>
       {/* lubimyczytac.pl quick-fill */}
       <div className="pt-1 border-t border-gray-100">
-        <p className="text-[11px] text-gray-400 mb-1.5">Uzupełnij z lubimyczytac.pl</p>
-        <div className="flex gap-2">
-          <input
-            type="url"
-            value={lcUrl}
-            onChange={(e) => setLcUrl(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleLcFetch()}
-            placeholder="https://lubimyczytac.pl/ksiazka/..."
-            className="input flex-1 px-3 py-1.5 text-xs"
-          />
-          <button
-            type="button"
-            onClick={handleLcFetch}
-            disabled={lcLoading || !lcUrl.trim()}
-            className="shrink-0 bg-orange-500 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-orange-600 disabled:opacity-50"
-          >
-            {lcLoading ? "⏳" : "Pobierz"}
-          </button>
-        </div>
+        <p className="text-[11px] text-gray-400 mb-1.5">Uzupełnij z lubimyczytac.pl (link lub tytuł)</p>
+        <LcFill
+          placeholder="np. Wiedźmin lub https://lubimyczytac.pl/ksiazka/..."
+          onData={(data) => onFilled((f) => ({
+            ...f,
+            title: data.title || f.title,
+            original_title: data.original_title || f.original_title,
+            author: data.author || f.author,
+            cover_url: data.cover_url || f.cover_url,
+            description: data.description || f.description,
+            media_type: "book",
+          }), "lubimyczytac")}
+        />
       </div>
       {/* TMDB quick-fill */}
       <div className="pt-1 border-t border-gray-100">
@@ -134,7 +110,7 @@ export default function QuickFill({ onFilled }: {
             type="text"
             value={tmdbUrl}
             onChange={(e) => setTmdbUrl(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleTmdbFetch()}
+            onKeyDown={(e) => e.key === "Enter" && !tmdbLoading && handleTmdbFetch()}
             placeholder="np. Inception lub https://www.themoviedb.org/movie/..."
             className="input flex-1 px-3 py-1.5 text-xs"
           />
@@ -147,6 +123,21 @@ export default function QuickFill({ onFilled }: {
             {tmdbLoading ? "⏳" : "Pobierz"}
           </button>
         </div>
+        {tmdbCandidates && (
+          <CandidatePicker
+            options={tmdbCandidates.map((c) => ({
+              key: `${c.type}:${c.tmdb_id}`,
+              label: c.name,
+              sub: [c.type === "series" ? "Serial" : "Film", c.first_air_date.slice(0, 4)].filter(Boolean).join(" · "),
+              img: c.poster_path,
+            }))}
+            onPick={(key) => {
+              const c = tmdbCandidates.find((x) => `${x.type}:${x.tmdb_id}` === key);
+              if (c) fetchTmdbDetails(c.tmdb_id, c.type);
+            }}
+            onCancel={() => setTmdbCandidates(null)}
+          />
+        )}
       </div>
     </>
   );
