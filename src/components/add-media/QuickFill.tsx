@@ -5,7 +5,7 @@ import type { MediaForm } from "./CreateMediaForm";
 import type { TmdbCandidate } from "@/lib/tmdb";
 import type { TmdbInfoResult } from "@/app/api/tmdb/info/route";
 
-/** Fills the new-media form from a lubimyczytac.pl link or a TMDB link / title. */
+/** Fills the new-media form from a lubimyczytac.pl or TMDB link / title. */
 export default function QuickFill({ onFilled }: {
   onFilled: (update: (f: MediaForm) => MediaForm, source: "lubimyczytac" | "tmdb") => void;
 }) {
@@ -106,14 +106,14 @@ export default function QuickFill({ onFilled }: {
     <>
       {/* lubimyczytac.pl quick-fill */}
       <div className="pt-1 border-t border-gray-100">
-        <p className="text-[11px] text-gray-400 mb-1.5">Uzupełnij z lubimyczytac.pl</p>
+        <p className="text-[11px] text-gray-400 mb-1.5">Uzupełnij z lubimyczytac.pl (link lub tytuł)</p>
         <div className="flex gap-2">
           <input
-            type="url"
+            type="text"
             value={lcUrl}
             onChange={(e) => setLcUrl(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleLcFetch()}
-            placeholder="https://lubimyczytac.pl/ksiazka/..."
+            placeholder="np. Wiedźmin lub https://lubimyczytac.pl/ksiazka/..."
             className="input flex-1 px-3 py-1.5 text-xs"
           />
           <button

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { downloadCover } from "@/lib/covers";
 import { decodeHtmlEntities } from "@/lib/html-entities";
+import { firstSearchResultUrl } from "@/lib/lubimyczytac-search";
 
 export interface LubimyczytacData {
   title: string;
@@ -37,6 +38,18 @@ function extractOriginalTitle(html: string): string | null {
   return m[1].replace(/<[^>]+>/g, "").trim() || null;
 }
 
+async function fetchPage(url: string): Promise<string> {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (compatible; MediaLog/1.0)",
+      "Accept-Language": "pl,en;q=0.9",
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
 export async function POST(req: NextRequest) {
   let url: string;
   try {
@@ -45,21 +58,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Nieprawidłowe żądanie" }, { status: 400 });
   }
 
-  if (!url || !url.includes("lubimyczytac.pl")) {
+  const input = url?.trim();
+  if (!input) {
+    return NextResponse.json({ error: "Podaj link do lubimyczytac.pl albo tytuł" }, { status: 400 });
+  }
+  const isLink = /^https?:\/\//i.test(input);
+  if (isLink && !input.includes("lubimyczytac.pl")) {
     return NextResponse.json({ error: "Podaj link do lubimyczytac.pl" }, { status: 400 });
   }
 
   let html: string;
   try {
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; MediaLog/1.0)",
-        "Accept-Language": "pl,en;q=0.9",
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    html = await res.text();
+    let bookUrl = input;
+    if (!isLink) {
+      // ponytail: first search result, like the TMDB title fill; add a picker if it is often wrong
+      const found = firstSearchResultUrl(
+        await fetchPage(`https://lubimyczytac.pl/szukaj/ksiazki?phrase=${encodeURIComponent(input)}`),
+      );
+      if (!found) return NextResponse.json({ error: `Nie znaleziono "${input}"` }, { status: 404 });
+      bookUrl = found;
+    }
+    html = await fetchPage(bookUrl);
   } catch (e) {
     return NextResponse.json({ error: `Błąd pobierania strony: ${(e as Error).message}` }, { status: 502 });
   }

@@ -92,11 +92,11 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
         {BOOK_TYPES.includes(media.media_type) && (
           <div className="flex gap-2 pb-1 border-b border-gray-100">
             <input
-              type="url"
+              type="text"
               value={lcEditUrl}
               onChange={(e) => setLcEditUrl(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleLcEditFetch()}
-              placeholder="Uzupełnij z lubimyczytac.pl (URL)…"
+              placeholder="Uzupełnij z lubimyczytac.pl (link lub tytuł)…"
               className="input flex-1 px-3 py-1.5 text-xs"
             />
             <button
