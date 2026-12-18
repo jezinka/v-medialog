@@ -1,9 +1,27 @@
-/** Book page link of the first result on a lubimyczytac.pl book search page (`/szukaj/ksiazki?phrase=…`). */
-export function firstSearchResultUrl(html: string): string | null {
+import { decodeHtmlEntities } from "./html-entities.ts";
+
+export interface LcCandidate {
+  url: string;
+  title: string;
+  author: string | null;
+  cover_url: string | null;
+}
+
+/** Book results of a lubimyczytac.pl search page (`/szukaj/ksiazki?phrase=…`), in page order. */
+export function parseSearchResults(html: string, limit = 8): LcCandidate[] {
   // Only result cards carry book-card__title; promo/recommendation links elsewhere on the page do not
-  const m = /class="book-card__title"[^>]*href="((?:https:\/\/lubimyczytac\.pl)?\/ksiazka\/\d+[^"]*)"/.exec(html);
-  if (!m) return null;
-  return m[1].startsWith("/") ? `https://lubimyczytac.pl${m[1]}` : m[1];
+  return html.split(/class="book-card book-card--/).slice(1).flatMap((card) => {
+    const t = /class="book-card__title"\s+title="([^"]*)"\s+href="((?:https:\/\/lubimyczytac\.pl)?\/ksiazka\/\d+[^"]*)"/.exec(card);
+    if (!t) return [];
+    const author = /class="book-card__author">([\s\S]*?)<\/div>/.exec(card)?.[1].replace(/<[^>]+>/g, "").trim();
+    const cover = /book-card__cover-image"\s+src="([^"]+)"/.exec(card)?.[1] ?? null;
+    return [{
+      url: t[2].startsWith("/") ? `https://lubimyczytac.pl${t[2]}` : t[2],
+      title: decodeHtmlEntities(t[1]),
+      author: author ? decodeHtmlEntities(author) : null,
+      cover_url: cover,
+    }];
+  }).slice(0, limit);
 }
 
 /**

@@ -3,6 +3,7 @@ import { useState } from "react";
 import Modal from "../Modal";
 import CoverUrlField from "../CoverUrlField";
 import { toast } from "../Toast";
+import LcFill from "../add-media/LcFill";
 import { BOOK_TYPES, SCREEN_TYPES, MEDIA_TYPE_LABELS } from "@/lib/utils";
 import type { MediaData } from "./types";
 
@@ -25,35 +26,6 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
   });
   const [mediaEditSaving, setMediaEditSaving] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
-  const [lcEditUrl, setLcEditUrl] = useState("");
-  const [lcEditLoading, setLcEditLoading] = useState(false);
-
-  const handleLcEditFetch = async () => {
-    if (!lcEditUrl.trim()) return;
-    setLcEditLoading(true);
-    try {
-      const res = await fetch("/api/scrape/lubimyczytac", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: lcEditUrl.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) { toast(data.error ?? "Błąd scrapowania", "error"); return; }
-      setMediaEditForm((f) => ({
-        ...f,
-        title: data.title || f.title,
-        original_title: data.original_title || f.original_title,
-        author: data.author || f.author,
-        cover_url: data.cover_url || f.cover_url,
-        description: data.description || f.description,
-      }));
-      toast("Dane pobrane ✓", "success");
-    } catch {
-      toast("Błąd połączenia", "error");
-    } finally {
-      setLcEditLoading(false);
-    }
-  };
 
   const handleSave = async () => {
     setMediaEditSaving(true);
@@ -90,22 +62,19 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
         <h3 className="text-sm font-semibold text-gray-900">Edytuj medium</h3>
         {/* lubimyczytac.pl quick-fill */}
         {BOOK_TYPES.includes(media.media_type) && (
-          <div className="flex gap-2 pb-1 border-b border-gray-100">
-            <input
-              type="text"
-              value={lcEditUrl}
-              onChange={(e) => setLcEditUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleLcEditFetch()}
+          <div className="pb-1 border-b border-gray-100">
+            <LcFill
               placeholder="Uzupełnij z lubimyczytac.pl (link lub tytuł)…"
-              className="input flex-1 px-3 py-1.5 text-xs"
+              buttonLabel="📚 Pobierz"
+              onData={(data) => setMediaEditForm((f) => ({
+                ...f,
+                title: data.title || f.title,
+                original_title: data.original_title || f.original_title,
+                author: data.author || f.author,
+                cover_url: data.cover_url || f.cover_url,
+                description: data.description || f.description,
+              }))}
             />
-            <button
-              onClick={handleLcEditFetch}
-              disabled={lcEditLoading || !lcEditUrl.trim()}
-              className="shrink-0 bg-orange-500 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-orange-600 disabled:opacity-50"
-            >
-              {lcEditLoading ? "⏳" : "📚 Pobierz"}
-            </button>
           </div>
         )}
         <div>

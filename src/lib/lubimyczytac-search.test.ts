@@ -1,18 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { firstSearchResultUrl, parseLcInput } from "./lubimyczytac-search.ts";
+import { parseLcInput, parseSearchResults } from "./lubimyczytac-search.ts";
 
-test("firstSearchResultUrl skips promo links and takes the first result card", () => {
-  const html = `
-    <a href="https://lubimyczytac.pl/ksiazka/5262053/pan-darek">promo</a>
-    <div class="book-card__info-box"><a class="book-card__title" title="Wiedźmin" href="/ksiazka/138913/wiedzmin"
-    data-promooffer-ga-id=""> Wiedźmin </a></div>
-    <a class="book-card__title" title="Inna" href="/ksiazka/1/inna">Inna</a>`;
-  assert.equal(firstSearchResultUrl(html), "https://lubimyczytac.pl/ksiazka/138913/wiedzmin");
+const card = (id: number, title: string, authors: string) => `<div
+class="book-card book-card--l "
+id="listBookElement${id}"><img class="book-card__cover-image" src="https://s.lubimyczytac.pl/upload/books/${id}/170x243.jpg"
+alt="x" /></form></div><div class="book-card__info-box"><a class="book-card__title" title="${title}" href="/ksiazka/${id}/x"
+data-promooffer-ga-id=""> ${title} </a><div class="book-card__author">${authors}</div><div class="book-card__detail">`;
+
+test("parseSearchResults lists result cards and skips promo links", () => {
+  const html = `<a href="https://lubimyczytac.pl/ksiazka/5262053/pan-darek">promo</a>
+    ${card(138913, "Wiedźmin", '<a href="/autor/1">Andrzej Sapkowski</a>')}
+    ${card(4811730, "Wiedźmin. Szpony i kły", '<a href="/autor/2">Andrzej W. Sawicki</a>, <a href="/autor/3">Przemysław Gul</a>')}`;
+  assert.deepEqual(parseSearchResults(html), [
+    { url: "https://lubimyczytac.pl/ksiazka/138913/x", title: "Wiedźmin", author: "Andrzej Sapkowski",
+      cover_url: "https://s.lubimyczytac.pl/upload/books/138913/170x243.jpg" },
+    { url: "https://lubimyczytac.pl/ksiazka/4811730/x", title: "Wiedźmin. Szpony i kły", author: "Andrzej W. Sawicki, Przemysław Gul",
+      cover_url: "https://s.lubimyczytac.pl/upload/books/4811730/170x243.jpg" },
+  ]);
 });
 
-test("firstSearchResultUrl returns null when there are no results", () => {
-  assert.equal(firstSearchResultUrl("<div>Brak wyników</div>"), null);
+test("parseSearchResults returns nothing when there are no results", () => {
+  assert.deepEqual(parseSearchResults("<div>Brak wyników</div>"), []);
 });
 
 test("parseLcInput tells links, titles and foreign links apart", () => {

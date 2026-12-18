@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { downloadCover } from "@/lib/covers";
 import { decodeHtmlEntities } from "@/lib/html-entities";
-import { firstSearchResultUrl, parseLcInput } from "@/lib/lubimyczytac-search";
+import { parseLcInput, parseSearchResults } from "@/lib/lubimyczytac-search";
 
 export interface LubimyczytacData {
   title: string;
@@ -69,18 +69,15 @@ export async function POST(req: NextRequest) {
 
   let html: string;
   try {
-    let bookUrl: string;
-    if ("link" in parsed) {
-      bookUrl = parsed.link;
-    } else {
-      // ponytail: first search result, like the TMDB title fill; add a picker if it is often wrong
-      const found = firstSearchResultUrl(
-        await fetchPage(`https://lubimyczytac.pl/szukaj/ksiazki?phrase=${encodeURIComponent(input)}`),
+    if ("title" in parsed) {
+      // A title returns the search hits to pick from; the picked one comes back here as a link
+      const candidates = parseSearchResults(
+        await fetchPage(`https://lubimyczytac.pl/szukaj/ksiazki?phrase=${encodeURIComponent(parsed.title)}`),
       );
-      if (!found) return NextResponse.json({ error: `Nie znaleziono "${input}"` }, { status: 404 });
-      bookUrl = found;
+      if (!candidates.length) return NextResponse.json({ error: `Nie znaleziono "${parsed.title}"` }, { status: 404 });
+      return NextResponse.json({ candidates });
     }
-    html = await fetchPage(bookUrl);
+    html = await fetchPage(parsed.link);
   } catch (e) {
     return NextResponse.json({ error: `Błąd pobierania strony: ${(e as Error).message}` }, { status: 502 });
   }
