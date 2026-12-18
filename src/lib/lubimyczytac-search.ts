@@ -5,3 +5,19 @@ export function firstSearchResultUrl(html: string): string | null {
   if (!m) return null;
   return m[1].startsWith("/") ? `https://lubimyczytac.pl${m[1]}` : m[1];
 }
+
+/**
+ * What the user typed into the fill: a lubimyczytac.pl link (scheme optional), a title to search,
+ * or null for a link to another site (only lubimyczytac.pl pages are fetched).
+ */
+export function parseLcInput(input: string): { link: string } | { title: string } | null {
+  const looksLikeLink = /^https?:\/\//i.test(input) || /^(www\.)?lubimyczytac\.pl\//i.test(input);
+  if (!looksLikeLink) return { title: input };
+  try {
+    const url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+    const host = url.hostname.toLowerCase();
+    return host === "lubimyczytac.pl" || host.endsWith(".lubimyczytac.pl") ? { link: url.href } : null;
+  } catch {
+    return null;
+  }
+}

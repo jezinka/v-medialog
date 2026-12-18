@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { downloadCover } from "@/lib/covers";
 import { decodeHtmlEntities } from "@/lib/html-entities";
-import { firstSearchResultUrl } from "@/lib/lubimyczytac-search";
+import { firstSearchResultUrl, parseLcInput } from "@/lib/lubimyczytac-search";
 
 export interface LubimyczytacData {
   title: string;
@@ -62,15 +62,17 @@ export async function POST(req: NextRequest) {
   if (!input) {
     return NextResponse.json({ error: "Podaj link do lubimyczytac.pl albo tytuł" }, { status: 400 });
   }
-  const isLink = /^https?:\/\//i.test(input);
-  if (isLink && !input.includes("lubimyczytac.pl")) {
+  const parsed = parseLcInput(input);
+  if (!parsed) {
     return NextResponse.json({ error: "Podaj link do lubimyczytac.pl" }, { status: 400 });
   }
 
   let html: string;
   try {
-    let bookUrl = input;
-    if (!isLink) {
+    let bookUrl: string;
+    if ("link" in parsed) {
+      bookUrl = parsed.link;
+    } else {
       // ponytail: first search result, like the TMDB title fill; add a picker if it is often wrong
       const found = firstSearchResultUrl(
         await fetchPage(`https://lubimyczytac.pl/szukaj/ksiazki?phrase=${encodeURIComponent(input)}`),
