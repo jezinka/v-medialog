@@ -1,6 +1,8 @@
 "use client";
 import { useMemo, useState, type CSSProperties } from "react";
+import CoverImg from "./CoverImg";
 import { SHELVES, shelfItems, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { TV_TYPES } from "@/lib/utils";
 
 const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
 /** Space for the tallest spine; a plank is drawn under every row of spines */
@@ -37,9 +39,16 @@ function spineStyle(item: ShelfItem): CSSProperties {
 }
 
 function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) => void }) {
-  const label = item.author ? `${item.title} — ${item.author}` : item.title;
+  const title = item.part == null ? item.title : `${item.title} ${TV_TYPES.includes(item.mediaType) ? "S" : ""}${item.part}`;
+  const label = item.author ? `${title} — ${item.author}` : title;
   return (
-    <div className="flex items-end shrink-0" style={{ height: ROW_PX + PLANK_PX, paddingBottom: PLANK_PX }}>
+    <div className="group relative flex items-end shrink-0" style={{ height: ROW_PX + PLANK_PX, paddingBottom: PLANK_PX }}>
+      {item.coverUrl && (
+        // Hidden until hover or focus, so the image only loads when asked for
+        <div className="hidden group-hover:block group-focus-within:block absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-1 pointer-events-none">
+          <CoverImg src={item.coverUrl} alt="" width={112} height={168} className="w-28 h-auto max-w-none rounded shadow-lg border border-gray-200" />
+        </div>
+      )}
       <button
         onClick={() => onOpen(item.mediaId)}
         title={label}
@@ -47,7 +56,7 @@ function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) =>
         style={{ ...spineStyle(item), writingMode: "vertical-rl" }}
         className="flex items-center justify-between gap-1 overflow-hidden px-0.5 py-2 text-[10px] leading-none shadow-[inset_-2px_0_3px_rgba(0,0,0,.25)] hover:-translate-y-1 transition-transform"
       >
-        <span className="font-semibold truncate">{item.title}</span>
+        <span className="font-semibold truncate">{title}</span>
         {item.author && <span className="font-normal truncate shrink-[2]">{item.author}</span>}
       </button>
     </div>
@@ -71,7 +80,7 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
         )}
       </div>
       <div className="flex flex-wrap px-2 bg-amber-50/40" style={shelfBg}>
-        {items.map((i) => <Spine key={i.mediaId} item={i} onOpen={onOpen} />)}
+        {items.map((i) => <Spine key={i.seasonId} item={i} onOpen={onOpen} />)}
       </div>
     </section>
   );
@@ -79,7 +88,7 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
 
 /** The year's books, comics, films, series and records as spines on shelves, one shelf per kind or all together by date. */
 export default function ShelfView({ items, onOpen }: {
-  items: { mediaId: number; title: string; author: string | null; mediaType: string; startDate: string }[];
+  items: Parameters<typeof shelfItems>[0];
   onOpen: (mediaId: number) => void;
 }) {
   const [together, setTogether] = useState(false);

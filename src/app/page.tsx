@@ -145,7 +145,7 @@ function LogContent() {
           {view === "gantt" ? (
             <GanttView year={year} items={logItems} onOpen={openMedia} />
           ) : view === "shelves" ? (
-            <ShelfView items={calendarItems} onOpen={openMedia} />
+            <ShelfView items={items.map((s) => ({ ...sessionToCalendarItem(s), seasonId: s.seasonId, seasonNumber: s.seasonNumber }))} onOpen={openMedia} />
           ) : (
             <Calendar
               year={year}

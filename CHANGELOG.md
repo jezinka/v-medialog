@@ -6,7 +6,7 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
-- Dziennik ma nowy widok „Półki”: tytuły czytane i oglądane w danym roku stoją na półkach — książki i komiksy jako grzbiety z tytułem i autorem, filmy i seriale jako pudełka DVD, płyty jako pudełka CD. Każdą półkę można osobno posortować po tytule, autorze albo dacie, a „Wszystko na jednej półce” ustawia wszystko razem według daty.
+- Dziennik ma nowy widok „Półki”: tytuły czytane i oglądane w danym roku stoją na półkach — książki i komiksy jako grzbiety z tytułem i autorem, filmy i seriale jako pudełka DVD, płyty jako pudełka CD. Każdą półkę można osobno posortować po tytule, autorze albo dacie, a „Wszystko na jednej półce” ustawia wszystko razem według daty. Każdy tom komiksu czy sezon serialu to osobny grzbiet z numerem, a po najechaniu na grzbiet widać okładkę.
 
 ## 2026-12-18
 
