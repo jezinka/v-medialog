@@ -6,16 +6,20 @@ const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: n
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
 
 const item = (title: string, date: string, author: string | null = null, part: number | null = null): ShelfItem =>
-  ({ seasonId: 0, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, date });
+  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, date });
 
-test("a season read twice is one item dated by its first session; other types are left out", () => {
-  const items = shelfItems([s(10, 1, "2026-05-01"), s(10, 1, "2026-02-01"), s(20, 2, "2026-01-01", null, "game")]);
-  assert.deepEqual(items.map((i) => [i.seasonId, i.date, i.part]), [[10, "2026-02-01", null]]);
+test("re-reads and re-watches are one item dated by the first, even as separate seasons; other types are left out", () => {
+  const items = shelfItems([
+    s(10, 1, "2026-05-01"), s(11, 1, "2026-02-01"),
+    s(20, 2, "2026-03-01", 1, "movie"), s(21, 2, "2026-04-01", 2, "movie"),
+    s(30, 3, "2026-01-01", null, "game"),
+  ]);
+  assert.deepEqual(items.map((i) => [i.mediaId, i.date, i.part]), [[1, "2026-02-01", null], [2, "2026-03-01", null]]);
 });
 
 test("each volume of a title is its own numbered item", () => {
   const items = shelfItems([s(11, 1, "2026-06-17", 1, "comic"), s(12, 1, "2026-06-18", 2, "comic"), s(30, 3, "2026-01-01", 1, "comic")]);
-  assert.deepEqual(items.map((i) => [i.seasonId, i.part]), [[11, 1], [12, 2], [30, null]]);
+  assert.deepEqual(items.map((i) => [i.mediaId, i.part]), [[1, 1], [1, 2], [3, null]]);
 });
 
 test("sorting by author goes by surname", () => {

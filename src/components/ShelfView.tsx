@@ -80,7 +80,7 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
         )}
       </div>
       <div className="flex flex-wrap px-2 bg-amber-50/40" style={shelfBg}>
-        {items.map((i) => <Spine key={i.seasonId} item={i} onOpen={onOpen} />)}
+        {items.map((i) => <Spine key={i.key} item={i} onOpen={onOpen} />)}
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 export interface ShelfItem {
-  /** One spine per season: a comic volume, a series season, a book (re-reads of it share the season) */
-  seasonId: number;
+  /** One spine per numbered season (a comic volume, a series season); re-reads and re-watches, which add unnumbered seasons, share one */
+  key: string;
   mediaId: number;
   title: string;
   /** Volume / season number, only when several of the title's seasons stand on the shelf */
@@ -23,24 +23,28 @@ export const SHELVES = [
 ];
 
 export const SHELF_TYPES = SHELVES.flatMap((s) => s.types);
+const MOVIE_TYPES = ["movie", "cartoon"];
 
 interface ShelfSession {
   seasonId: number; seasonNumber: number | null; mediaId: number; title: string;
   author: string | null; mediaType: string; coverUrl: string | null; startDate: string;
 }
 
-/** One item per season (re-reads collapse), dated by its earliest session; parts are numbered when a title has several. */
+/** One item per numbered season or per title, dated by its earliest session; parts are numbered when a title has several. */
 export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
-  const bySeason = new Map<number, ShelfSession>();
+  const byKey = new Map<string, ShelfSession>();
   for (const s of sessions) {
     if (!SHELF_TYPES.includes(s.mediaType)) continue;
-    const seen = bySeason.get(s.seasonId);
-    if (!seen || s.startDate < seen.startDate) bySeason.set(s.seasonId, s);
+    // Films never come in volumes: their seasons are only separate watches
+    const number = MOVIE_TYPES.includes(s.mediaType) ? null : s.seasonNumber;
+    const key = `${s.mediaId}:${number ?? ""}`;
+    const seen = byKey.get(key);
+    if (!seen || s.startDate < seen.startDate) byKey.set(key, { ...s, seasonNumber: number });
   }
   const perMedia = new Map<number, number>();
-  for (const s of bySeason.values()) perMedia.set(s.mediaId, (perMedia.get(s.mediaId) ?? 0) + 1);
-  return [...bySeason.values()].map((s) => ({
-    seasonId: s.seasonId, mediaId: s.mediaId, title: s.title, author: s.author, mediaType: s.mediaType, coverUrl: s.coverUrl,
+  for (const s of byKey.values()) perMedia.set(s.mediaId, (perMedia.get(s.mediaId) ?? 0) + 1);
+  return [...byKey].map(([key, s]) => ({
+    key, mediaId: s.mediaId, title: s.title, author: s.author, mediaType: s.mediaType, coverUrl: s.coverUrl,
     part: perMedia.get(s.mediaId)! > 1 ? s.seasonNumber : null,
     date: s.startDate,
   }));
