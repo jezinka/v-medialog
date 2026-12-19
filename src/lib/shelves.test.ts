@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inYear, isCinema, mergedShelfItems, sessionYears, shelfItems, shelfOf, sortShelf, type ShelfItem } from "./shelves.ts";
+import { inYear, isCinema, mergedShelfItems, sessionYears, shelfItems, shelfLetter, shelfOf, sortShelf, startsLetter, type ShelfItem } from "./shelves.ts";
 
 const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: number | null = null, mediaType = "book") =>
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
@@ -74,4 +74,13 @@ test("a film seen in the cinema alone and with the child is one cinema spine onc
   ];
   assert.equal(shelfItems(sessions).filter(isCinema).length, 2);
   assert.deepEqual(mergedShelfItems(sessions).filter(isCinema).map((i) => [i.mediaId, i.date]), [[1, "2026-01-01"]]);
+});
+
+test("index letters: title or author surname, digits as #, none by date or without author", () => {
+  assert.equal(shelfLetter(item("„łąka”", "2026-01-01"), "title"), "Ł");
+  assert.equal(shelfLetter(item("1670", "2026-01-01"), "title"), "#");
+  assert.equal(shelfLetter(item("Ala", "2026-01-01", "Neil Gaiman"), "author"), "G");
+  assert.equal(shelfLetter(item("Ala", "2026-01-01"), "author"), null);
+  assert.equal(shelfLetter(item("Ala", "2026-01-01", "Neil Gaiman"), "date"), null);
+  assert.deepEqual(["E", "É", "F", null].map((l, i, a) => startsLetter(l, i ? a[i - 1] : null)), [true, false, true, false]);
 });

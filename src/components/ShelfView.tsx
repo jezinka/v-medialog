@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import CoverImg from "./CoverImg";
-import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfOf, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfLetter, shelfOf, sortShelf, startsLetter, type ShelfItem, type ShelfSort } from "@/lib/shelves";
 import { TV_TYPES } from "@/lib/utils";
 
 const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
@@ -48,7 +48,7 @@ function spineStyle(item: ShelfItem): CSSProperties {
   }
 }
 
-function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) => void }) {
+function Spine({ item, letter, onOpen }: { item: ShelfItem; letter: string | null; onOpen: (mediaId: number) => void }) {
   const title = item.part == null ? item.title : `${item.title} ${TV_TYPES.includes(item.mediaType) ? "S" : ""}${item.part}`;
   const label = (item.author ? `${title} — ${item.author}` : title) + (item.discontinued ? " (porzucone)" : "");
   // Rendered only on hover or focus: a hidden <img> still downloads, and a full shelf has hundreds
@@ -66,6 +66,12 @@ function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) =>
       onMouseEnter={() => setShowCover(true)} onMouseLeave={() => setShowCover(false)}
       onFocus={() => setShowCover(true)} onBlur={() => setShowCover(false)}
     >
+      {letter && (
+        // Index tag on the plank where a new letter starts
+        <span aria-hidden className="absolute z-10 left-0 -bottom-1 min-w-5 h-5 px-1 rounded bg-blue-700 text-white text-xs font-bold leading-5 text-center shadow pointer-events-none">
+          {letter}
+        </span>
+      )}
       {showCover && item.coverUrl && (
         <div className="absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-1 pointer-events-none">
           <CoverImg src={item.coverUrl} alt="" width={112} height={168} className="w-28 h-auto max-w-none rounded shadow-lg border border-gray-200" />
@@ -102,7 +108,11 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
         )}
       </div>
       <div className="flex flex-wrap px-2 bg-amber-50/40" style={shelfBg}>
-        {items.map((i) => <Spine key={i.key} item={i} onOpen={onOpen} />)}
+        {items.map((i, n) => {
+          const letter = sort ? shelfLetter(i, sort) : null;
+          const starts = startsLetter(letter, n && sort ? shelfLetter(items[n - 1], sort) : null);
+          return <Spine key={i.key} item={i} letter={starts ? letter : null} onOpen={onOpen} />;
+        })}
       </div>
     </section>
   );
