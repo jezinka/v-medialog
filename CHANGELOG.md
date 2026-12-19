@@ -7,6 +7,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 ## Niewdrożone
 
 - Porzucone tytuły nie są już przekreślone na półkach; że są porzucone, widać tylko w opisie po najechaniu.
+- Przełącznik „Uniwersa na osobnych półkach” w statystykach stawia każde uniwersum na własnej półce — książki, komiksy, filmy i seriale razem, domyślnie w kolejności dat. Tytuły spoza uniwersów zostają na zwykłych półkach. Kafelki dalej liczą wszystkie tytuły danego rodzaju, także te stojące na półkach uniwersów.
+- Na półkach posortowanych po tytule albo autorze widać na desce literki: znaczek z literą stoi pod pierwszym grzbietem każdej litery (przy autorze — litery nazwiska).
 - Kliknięcie kafelka w statystykach pokazuje tylko jego półkę, a ponowne kliknięcie wraca do wszystkich. „Kino” pokazuje półkę filmów obejrzanych w kinie.
 - W statystykach jest osobna półka „👶 Z dzieckiem” na wszystko, co czytane, oglądane i słuchane z dzieckiem. Tytuł oglądany i sam, i z dzieckiem stoi na obu półkach, a na wspólnej półce raz.
 - Liczniki w statystykach zgadzają się z półkami: każda półka ma swój kafelek z tą samą liczbą (np. komiksy liczone są osobno, a każdy tom osobno), a „Kino” liczy filmy obejrzane w kinie.

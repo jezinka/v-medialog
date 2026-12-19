@@ -15,6 +15,8 @@ export interface ShelfItem {
   withChild: boolean;
   /** Seen in the cinema at least once */
   cinema: boolean;
+  universeId: number | null;
+  universeName: string | null;
   /** First session of the season in the shown period, YYYY-MM-DD */
   date: string;
 }
@@ -48,6 +50,8 @@ interface ShelfSession {
   author: string | null; mediaType: string; coverUrl: string | null; startDate: string; discontinued?: boolean | null;
   withChild?: boolean | number | null;
   cinema?: boolean | number | null;
+  universeId?: number | null;
+  universeName?: string | null;
 }
 
 /** One item per numbered season or per title (and apart for sessions with the child), dated by its earliest session; parts are numbered when a title has several. */
@@ -70,6 +74,7 @@ export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
   return [...byKey].map(([key, s]) => ({
     key, mediaId: s.mediaId, title: s.title, author: s.author, mediaType: s.mediaType, coverUrl: s.coverUrl, discontinued: !!s.discontinued,
     withChild: !!s.withChild, cinema: cinema.has(key),
+    universeId: s.universeId ?? null, universeName: s.universeName ?? null,
     part: perMedia.get(s.mediaId)!.size > 1 ? s.seasonNumber : null,
     date: s.startDate,
   }));
@@ -78,9 +83,22 @@ export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
 /** Spines for a single shelf (all together, or the cinema): a title watched alone and with the child stands once. */
 export const mergedShelfItems = (sessions: ShelfSession[]) => shelfItems(sessions.map((s) => ({ ...s, withChild: false })));
 
-const pl = (a: string, b: string) => a.localeCompare(b, "pl", { sensitivity: "base" });
+// Punctuation ignored, so „Lalka” files under L, where its letter tag says it is
+const pl = (a: string, b: string) => a.localeCompare(b, "pl", { sensitivity: "base", ignorePunctuation: true });
 // ponytail: last word of the first author ("Ursula K. Le Guin" sorts under "Guin"); store a sort name if that bites
 const surname = (author: string) => author.split(",")[0].trim().split(/\s+/).pop() ?? "";
+
+/** The index letter a spine files under: the title's, or the author's surname's; digits file under "#". None when sorted by date or without an author. */
+export function shelfLetter(item: ShelfItem, by: ShelfSort): string | null {
+  const text = by === "title" ? item.title : by === "author" && item.author ? surname(item.author) : null;
+  const c = text?.match(/[\p{L}\p{N}]/u)?.[0];
+  if (!c) return null;
+  return /\p{N}/u.test(c) ? "#" : c.toLocaleUpperCase("pl");
+}
+
+/** Where a new letter starts, so a letter tag shows once per run ("É" files with "E", as the sort does). */
+export const startsLetter = (letter: string | null, previous: string | null) =>
+  letter != null && (previous == null || pl(letter, previous) !== 0);
 
 /** Sorted copy; by author means by surname, titles without an author last, ties fall back to title, then volume. */
 export function sortShelf(items: ShelfItem[], by: ShelfSort): ShelfItem[] {
@@ -108,4 +126,16 @@ export function sessionYears(sessions: { startDate: string; endDate: string | nu
     if (s.endDate) years.add(Number(s.endDate.slice(0, 4)));
   }
   return [...years].sort((a, b) => b - a);
+}
+
+/** One shelf per universe, by name, with every kind of title in it; titles outside a universe are left out. */
+export function universeShelves(items: ShelfItem[]): { id: number; name: string; items: ShelfItem[] }[] {
+  const byId = new Map<number, { id: number; name: string; items: ShelfItem[] }>();
+  for (const i of items) {
+    if (i.universeId == null) continue;
+    const shelf = byId.get(i.universeId) ?? { id: i.universeId, name: i.universeName ?? "", items: [] };
+    shelf.items.push(i);
+    byId.set(i.universeId, shelf);
+  }
+  return [...byId.values()].sort((a, b) => pl(a.name, b.name));
 }

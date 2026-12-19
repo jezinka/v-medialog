@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import CoverImg from "./CoverImg";
-import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfOf, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfLetter, shelfOf, sortShelf, startsLetter, universeShelves, type ShelfItem, type ShelfSort } from "@/lib/shelves";
 import { TV_TYPES } from "@/lib/utils";
 
 const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
 /** Space for the tallest spine; a plank is drawn under every row of spines */
 const ROW_PX = 210;
 const PLANK_PX = 12;
+/** Width of a letter tag on the plank (min-w-5) */
+const TAG_PX = 20;
 const shelfBg: CSSProperties = {
   background: `repeating-linear-gradient(to bottom, transparent 0 ${ROW_PX}px, #8b5a2b ${ROW_PX}px ${ROW_PX + PLANK_PX}px)`,
 };
@@ -48,7 +50,7 @@ function spineStyle(item: ShelfItem): CSSProperties {
   }
 }
 
-function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) => void }) {
+function Spine({ item, letter, onOpen }: { item: ShelfItem; letter: string | null; onOpen: (mediaId: number) => void }) {
   const title = item.part == null ? item.title : `${item.title} ${TV_TYPES.includes(item.mediaType) ? "S" : ""}${item.part}`;
   const label = (item.author ? `${title} — ${item.author}` : title) + (item.discontinued ? " (porzucone)" : "");
   // Rendered only on hover or focus: a hidden <img> still downloads, and a full shelf has hundreds
@@ -66,6 +68,12 @@ function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) =>
       onMouseEnter={() => setShowCover(true)} onMouseLeave={() => setShowCover(false)}
       onFocus={() => setShowCover(true)} onBlur={() => setShowCover(false)}
     >
+      {letter && (
+        // Index tag on the plank where a new letter starts
+        <span aria-hidden className="absolute z-10 left-0 -bottom-1 min-w-5 h-5 px-1 rounded bg-blue-700 text-white text-xs font-bold leading-5 text-center shadow pointer-events-none">
+          {letter}
+        </span>
+      )}
       {showCover && item.coverUrl && (
         <div className="absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-1 pointer-events-none">
           <CoverImg src={item.coverUrl} alt="" width={112} height={168} className="w-28 h-auto max-w-none rounded shadow-lg border border-gray-200" />
@@ -88,6 +96,20 @@ function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) =>
 function Shelf({ label, items, sort, onSort, onOpen }: {
   label: string; items: ShelfItem[]; sort?: ShelfSort; onSort?: (s: ShelfSort) => void; onOpen: (mediaId: number) => void;
 }) {
+  // A letter tag where each letter starts. A tag is TAG_PX wide: on narrow spines it waits for the first
+  // spine of its letter far enough from the previous tag (a letter that never gets room goes without).
+  // ponytail: widths are summed across row wraps, so a new row's first spine may wait needlessly
+  const tags: (string | null)[] = [];
+  let sinceTag = Infinity;
+  let pending: string | null = null;
+  items.forEach((i, n) => {
+    const letter = sort ? shelfLetter(i, sort) : null;
+    if (startsLetter(letter, n && sort ? shelfLetter(items[n - 1], sort) : null)) pending = letter;
+    const show = pending != null && letter != null && sinceTag >= TAG_PX;
+    tags.push(show ? pending : null);
+    if (show) { pending = null; sinceTag = 0; }
+    sinceTag += Number(spineStyle(i).width);
+  });
   return (
     <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-2">
@@ -102,7 +124,7 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
         )}
       </div>
       <div className="flex flex-wrap px-2 bg-amber-50/40" style={shelfBg}>
-        {items.map((i) => <Spine key={i.key} item={i} onOpen={onOpen} />)}
+        {items.map((i, n) => <Spine key={i.key} item={i} letter={tags[n]} onOpen={onOpen} />)}
       </div>
     </section>
   );
@@ -116,34 +138,53 @@ export default function ShelfView({ items, only = null, onOpen }: {
   onOpen: (mediaId: number) => void;
 }) {
   const [together, setTogether] = useState(false);
+  const [byUniverse, setByUniverse] = useState(false);
   const [sorts, setSorts] = useState<Record<string, ShelfSort>>({});
   const all = useMemo(() => shelfItems(items), [items]);
   const merged = useMemo(() => mergedShelfItems(items), [items]);
 
-  const shelves = only == null ? SHELVES : only === "cinema" ? [{ key: "cinema", label: "🎟️ Kino" }] : SHELVES.filter((s) => s.key === only);
-  const on = (key: string) => key === "cinema" ? merged.filter(isCinema) : all.filter((i) => shelfOf(i) === key);
+  // Universe shelves take every kind (one spine per title, with or without the child); the rest stay on their kind's shelf
+  const showUniverses = byUniverse && !together && only == null;
+  const universes = showUniverses ? universeShelves(merged) : [];
+  const outside = (list: ShelfItem[]) => showUniverses ? list.filter((i) => i.universeId == null) : list;
+  const shelves = (only == null ? SHELVES : only === "cinema" ? [{ key: "cinema", label: "🎟️ Kino" }] : SHELVES.filter((s) => s.key === only))
+    .map(({ key, label }) => ({ key, label, items: outside(key === "cinema" ? merged.filter(isCinema) : all.filter((i) => shelfOf(i) === key)) }))
+    .filter((s) => s.items.length > 0);
 
-  if (shelves.every(({ key }) => on(key).length === 0)) {
+  // Same test as the render below: a tile filter overrides "together"
+  if (together && only == null ? merged.length === 0 : universes.length === 0 && shelves.length === 0) {
     return <p className="text-sm text-gray-400 py-8 text-center">Nic nie stoi na półkach w tym okresie</p>;
   }
+
+  const sorted = (key: string, label: string, list: ShelfItem[], fallback: ShelfSort) => {
+    const sort = sorts[key] ?? fallback;
+    return <Shelf key={key} label={label} items={sortShelf(list, sort)} sort={sort}
+      onSort={(s) => setSorts((p) => ({ ...p, [key]: s }))} onOpen={onOpen} />;
+  };
 
   return (
     <div className="space-y-4">
       {only == null && (
-        <label className="flex items-center gap-2 text-sm text-gray-700">
-          <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
-          Wszystko na jednej półce (wg daty)
-        </label>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
+            Wszystko na jednej półce (wg daty)
+          </label>
+          <label className="flex items-center gap-2 has-disabled:opacity-60">
+            <input type="checkbox" checked={byUniverse} disabled={together} onChange={(e) => setByUniverse(e.target.checked)} />
+            Uniwersa na osobnych półkach
+          </label>
+        </div>
       )}
       {together && only == null ? (
         <Shelf label="Wszystko" items={sortShelf(merged, "date")} onOpen={onOpen} />
-      ) : shelves.map(({ key, label }) => {
-        const shelf = on(key);
-        if (shelf.length === 0) return null;
-        const sort = sorts[key] ?? "title";
-        return <Shelf key={key} label={label} items={sortShelf(shelf, sort)} sort={sort}
-          onSort={(s) => setSorts((p) => ({ ...p, [key]: s }))} onOpen={onOpen} />;
-      })}
+      ) : (
+        <>
+          {/* A universe reads best in the order it was taken in */}
+          {universes.map((u) => sorted(`u${u.id}`, `🌌 ${u.name}`, u.items, "date"))}
+          {shelves.map(({ key, label, items }) => sorted(key, label, items, "title"))}
+        </>
+      )}
     </div>
   );
 }
