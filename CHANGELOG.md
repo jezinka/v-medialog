@@ -6,6 +6,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+## 2026-12-19
+
 - Statystyki pokazują teraz półki: książki i komiksy jako grzbiety z tytułem i autorem, filmy, seriale i anime jako pudełka DVD, płyty jako pudełka CD, a do tego półki na sztuki teatralne, gry i podcasty. Każdą półkę można osobno posortować po tytule, autorze albo dacie, a „Wszystko na jednej półce” ustawia wszystko razem według daty. Każdy tom komiksu czy sezon serialu to osobny grzbiet z numerem, a po najechaniu na grzbiet widać okładkę.
 - Półki zastąpiły w statystykach listę tytułów, więc nie widać już przy nich dat, kina, „z dzieckiem” ani tagów; porzucone tytuły mają przekreślony grzbiet. Zamiast pigułek z miesiącami są pigułki „Wszystko” i kolejne lata, w których coś zapisano.
 - Ekran główny pokazuje już tylko kalendarz — oś czasu została usunięta.
