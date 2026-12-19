@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import CoverImg from "./CoverImg";
-import { SHELVES, shelfItems, shelfOf, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfOf, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
 import { TV_TYPES } from "@/lib/utils";
 
 const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
@@ -109,27 +109,36 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
 }
 
 /** Logged titles as spines on shelves, one shelf per kind or all together by date. */
-export default function ShelfView({ items, onOpen }: {
+export default function ShelfView({ items, only = null, onOpen }: {
   items: Parameters<typeof shelfItems>[0];
+  /** Show just this shelf: a shelf key, or "cinema" for films seen in the cinema */
+  only?: string | null;
   onOpen: (mediaId: number) => void;
 }) {
   const [together, setTogether] = useState(false);
   const [sorts, setSorts] = useState<Record<string, ShelfSort>>({});
   const all = useMemo(() => shelfItems(items), [items]);
+  const merged = useMemo(() => mergedShelfItems(items), [items]);
 
-  if (all.length === 0) return <p className="text-sm text-gray-400 py-8 text-center">Nic nie stoi na półkach w tym okresie</p>;
+  const shelves = only == null ? SHELVES : only === "cinema" ? [{ key: "cinema", label: "🎟️ Kino" }] : SHELVES.filter((s) => s.key === only);
+  const on = (key: string) => key === "cinema" ? merged.filter(isCinema) : all.filter((i) => shelfOf(i) === key);
+
+  if (shelves.every(({ key }) => on(key).length === 0)) {
+    return <p className="text-sm text-gray-400 py-8 text-center">Nic nie stoi na półkach w tym okresie</p>;
+  }
 
   return (
     <div className="space-y-4">
-      <label className="flex items-center gap-2 text-sm text-gray-700">
-        <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
-        Wszystko na jednej półce (wg daty)
-      </label>
-      {together ? (
-        // One shelf has no child shelf to split onto, so a title watched both ways stands once
-        <Shelf label="Wszystko" items={sortShelf(shelfItems(items.map((i) => ({ ...i, withChild: false }))), "date")} onOpen={onOpen} />
-      ) : SHELVES.map(({ key, label }) => {
-        const shelf = all.filter((i) => shelfOf(i) === key);
+      {only == null && (
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
+          Wszystko na jednej półce (wg daty)
+        </label>
+      )}
+      {together && only == null ? (
+        <Shelf label="Wszystko" items={sortShelf(merged, "date")} onOpen={onOpen} />
+      ) : shelves.map(({ key, label }) => {
+        const shelf = on(key);
         if (shelf.length === 0) return null;
         const sort = sorts[key] ?? "title";
         return <Shelf key={key} label={label} items={sortShelf(shelf, sort)} sort={sort}
