@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import ShelfView from "@/components/ShelfView";
-import { inYear, sessionYears } from "@/lib/shelves";
-import { BOOK_TYPES, MOVIE_TYPES } from "@/lib/utils";
+import { SHELVES, inYear, sessionYears, shelfItems } from "@/lib/shelves";
+import { MOVIE_TYPES } from "@/lib/utils";
 
 interface MediaItem {
   id: number;
@@ -20,24 +20,6 @@ interface MediaItem {
   cinema?: boolean | number | null;
 }
 
-function groupByTitle(items: MediaItem[]): MediaItem[] {
-  const map = new Map<string, MediaItem[]>();
-  for (const item of items) {
-    const key = `${item.title}__${item.mediaType}`;
-    if (!map.has(key)) map.set(key, []);
-    map.get(key)!.push(item);
-  }
-  return Array.from(map.values()).map((group) => {
-    const first = group[0];
-    const startDate = group.reduce((min, item) => item.startDate < min ? item.startDate : min, first.startDate);
-    const allHaveEnd = group.every((item) => item.endDate != null);
-    const endDate = allHaveEnd
-      ? group.reduce((max, item) => item.endDate! > max ? item.endDate! : max, first.endDate!)
-      : null;
-    return { ...first, startDate, endDate };
-  });
-}
-
 const pill = (on: boolean) =>
   `px-3 py-1 rounded-full text-xs font-medium transition-colors ${on ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`;
 
@@ -51,19 +33,14 @@ export default function Statistics({ items, onOpen }: { items: MediaItem[]; onOp
   const year = picked != null && years.includes(picked) ? picked : null;
 
   const filtered = useMemo(() => year == null ? items : items.filter((i) => inYear(i, year)), [items, year]);
-  const grouped = useMemo(() => groupByTitle(filtered), [filtered]);
-  const count = (types: string[]) => grouped.filter((i) => types.includes(i.mediaType)).length;
-  const counters = [
-    { label: "Książek", count: count(BOOK_TYPES), always: true },
-    { label: "Filmów", count: count(MOVIE_TYPES), always: true },
-    { label: "Seriali", count: count(["series"]), always: true },
-    { label: "🎌 Anime", count: count(["anime"]) },
-    { label: "🎟️ Kino", count: grouped.filter((i) => MOVIE_TYPES.includes(i.mediaType) && i.cinema).length },
-    { label: "🎭 Teatr", count: count(["play"]) },
-    { label: "🎮 Gier", count: count(["game"]) },
-    { label: "🎙️ Podcastów", count: count(["podcast"]) },
-    { label: "🎵 Płyt", count: count(["record"]) },
-  ];
+  // Counted from the same spines the shelves show, so a tile always matches its shelf
+  const spines = useMemo(() => shelfItems(filtered), [filtered]);
+  const counters = SHELVES.map(({ key, label, types }) => ({
+    label, count: spines.filter((i) => types.includes(i.mediaType)).length, always: ["book", "movie", "series"].includes(key),
+  }));
+  // Titles seen in the cinema at least once in the period
+  const cinema = new Set(filtered.filter((i) => MOVIE_TYPES.includes(i.mediaType) && i.cinema).map((i) => i.mediaId)).size;
+  counters.splice(SHELVES.findIndex((s) => s.key === "movie") + 1, 0, { label: "🎟️ Kino", count: cinema, always: false });
 
   return (
     <div className="space-y-4">
