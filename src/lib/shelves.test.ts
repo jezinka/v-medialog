@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inYear, sessionYears, shelfItems, shelfOf, sortShelf, type ShelfItem } from "./shelves.ts";
+import { inYear, isCinema, sessionYears, shelfItems, shelfOf, sortShelf, type ShelfItem } from "./shelves.ts";
 
 const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: number | null = null, mediaType = "book") =>
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
 
 const item = (title: string, date: string, author: string | null = null, part: number | null = null): ShelfItem =>
-  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, discontinued: false, withChild: false, date });
+  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, discontinued: false, withChild: false, cinema: false, date });
 
 test("re-reads and re-watches are one item dated by the first, even as separate seasons; unknown types are left out", () => {
   const items = shelfItems([
@@ -56,4 +56,13 @@ test("a single season watched both alone and with the child gets no number on ei
     { ...s(1, 1, "2026-02-01", 1, "series"), withChild: 0 },
   ]);
   assert.deepEqual(items.map((i) => [shelfOf(i), i.part]), [["child", null], ["series", null]]);
+});
+
+test("a film is a cinema one when any of its watches was in the cinema", () => {
+  const items = shelfItems([
+    { ...s(1, 1, "2026-01-01", null, "movie"), cinema: 0 },
+    { ...s(2, 1, "2026-02-01", null, "movie"), cinema: 1 },
+    { ...s(3, 2, "2026-03-01", null, "movie"), cinema: 0 },
+  ]);
+  assert.deepEqual(items.map((i) => [i.mediaId, isCinema(i)]), [[1, true], [2, false]]);
 });

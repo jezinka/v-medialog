@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import ShelfView from "@/components/ShelfView";
-import { SHELVES, inYear, sessionYears, shelfItems, shelfOf } from "@/lib/shelves";
-import { MOVIE_TYPES } from "@/lib/utils";
+import { SHELVES, inYear, isCinema, sessionYears, shelfItems, shelfOf } from "@/lib/shelves";
 
 interface MediaItem {
   id: number;
@@ -37,11 +36,12 @@ export default function Statistics({ items, onOpen }: { items: MediaItem[]; onOp
   // Counted from the same spines the shelves show, so a tile always matches its shelf
   const spines = useMemo(() => shelfItems(filtered), [filtered]);
   const counters = SHELVES.map(({ key, label }) => ({
-    label, count: spines.filter((i) => shelfOf(i) === key).length, always: ["book", "movie", "series"].includes(key),
+    key, label, count: spines.filter((i) => shelfOf(i) === key).length, always: ["book", "movie", "series"].includes(key),
   }));
-  // Titles seen in the cinema at least once in the period
-  const cinema = new Set(filtered.filter((i) => MOVIE_TYPES.includes(i.mediaType) && i.cinema).map((i) => i.mediaId)).size;
-  counters.splice(SHELVES.findIndex((s) => s.key === "movie") + 1, 0, { label: "🎟️ Kino", count: cinema, always: false });
+  counters.splice(SHELVES.findIndex((s) => s.key === "movie") + 1, 0,
+    { key: "cinema", label: "🎟️ Kino", count: spines.filter(isCinema).length, always: false });
+  // A tile shows only its shelf; clicking it again shows them all
+  const [only, setOnly] = useState<string | null>(null);
 
   return (
     <div className="space-y-4">
@@ -54,15 +54,20 @@ export default function Statistics({ items, onOpen }: { items: MediaItem[]; onOp
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          {counters.filter(({ count, always }) => always || count > 0).map(({ label, count }) => (
-            <div key={label} className="flex-1 min-w-[70px] bg-gray-50 rounded-xl px-2 py-2 text-center">
-              <div className="text-xl font-bold text-gray-900">{count}</div>
-              <div className="text-xs text-gray-500">{label}</div>
-            </div>
+          {counters.filter(({ key, count, always }) => always || count > 0 || key === only).map(({ key, label, count }) => (
+            <button
+              key={key}
+              onClick={() => setOnly(only === key ? null : key)}
+              aria-pressed={only === key}
+              className="group flex-1 min-w-[70px] bg-gray-50 rounded-xl px-2 py-2 text-center hover:bg-gray-100 aria-pressed:bg-gray-900 aria-pressed:hover:bg-gray-800"
+            >
+              <div className="text-xl font-bold text-gray-900 group-aria-pressed:text-white">{count}</div>
+              <div className="text-xs text-gray-500 group-aria-pressed:text-gray-200">{label}</div>
+            </button>
           ))}
         </div>
       </div>
-      <ShelfView items={filtered} onOpen={onOpen} />
+      <ShelfView items={filtered} only={only} onOpen={onOpen} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- Kliknięcie kafelka w statystykach pokazuje tylko jego półkę, a ponowne kliknięcie wraca do wszystkich. „Kino” pokazuje półkę filmów obejrzanych w kinie.
 - W statystykach jest osobna półka „👶 Z dzieckiem” na wszystko, co czytane, oglądane i słuchane z dzieckiem. Tytuł oglądany i sam, i z dzieckiem stoi na obu półkach, a na wspólnej półce raz.
 - Liczniki w statystykach zgadzają się z półkami: każda półka ma swój kafelek z tą samą liczbą (np. komiksy liczone są osobno, a każdy tom osobno), a „Kino” liczy filmy obejrzane w kinie.
 
