@@ -6,6 +6,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- Okładki można wgrywać i pobierać w formacie AVIF.
+
 ## 2026-12-19
 
 - Porzucone tytuły nie są już przekreślone na półkach; że są porzucone, widać tylko w opisie po najechaniu.

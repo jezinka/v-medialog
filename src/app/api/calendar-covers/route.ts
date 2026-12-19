@@ -64,8 +64,9 @@ function zip(files: Array<{ name: string; data: Buffer }>): Buffer {
 function extension(url: string, contentType?: string | null): string {
   if (contentType?.includes("png")) return ".png";
   if (contentType?.includes("webp")) return ".webp";
+  if (contentType?.includes("avif")) return ".avif";
   if (contentType?.includes("gif")) return ".gif";
-  const match = url.match(/\.(jpe?g|png|webp|gif)(?:\?|$)/i);
+  const match = url.match(/\.(jpe?g|png|webp|avif|gif)(?:\?|$)/i);
   return match ? `.${match[1].toLowerCase().replace("jpeg", "jpg")}` : ".jpg";
 }
 
