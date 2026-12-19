@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inYear, sessionYears, shelfItems, sortShelf, type ShelfItem } from "./shelves.ts";
+import { inYear, sessionYears, shelfItems, shelfOf, sortShelf, type ShelfItem } from "./shelves.ts";
 
 const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: number | null = null, mediaType = "book") =>
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
 
 const item = (title: string, date: string, author: string | null = null, part: number | null = null): ShelfItem =>
-  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, discontinued: false, date });
+  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, discontinued: false, withChild: false, date });
 
 test("re-reads and re-watches are one item dated by the first, even as separate seasons; unknown types are left out", () => {
   const items = shelfItems([
@@ -40,4 +40,20 @@ test("years with sessions, newest first; a session spanning New Year counts in b
   const sessions = [{ startDate: "2024-12-30", endDate: "2025-01-02" }, { startDate: "2026-03-01", endDate: null }];
   assert.deepEqual(sessionYears(sessions), [2026, 2025, 2024]);
   assert.deepEqual([2024, 2025, 2026].map((y) => inYear(sessions[0], y)), [true, true, false]);
+});
+
+test("sessions with the child make their own spine on the child shelf; the same film alone stays on the film shelf", () => {
+  const items = shelfItems([
+    { ...s(1, 1, "2026-01-01", null, "movie"), withChild: 1 },
+    { ...s(2, 1, "2026-02-01", null, "movie"), withChild: 0 },
+  ]);
+  assert.deepEqual(items.map((i) => [shelfOf(i), i.date]), [["child", "2026-01-01"], ["movie", "2026-02-01"]]);
+});
+
+test("a single season watched both alone and with the child gets no number on either spine", () => {
+  const items = shelfItems([
+    { ...s(1, 1, "2026-01-01", 1, "series"), withChild: 1 },
+    { ...s(1, 1, "2026-02-01", 1, "series"), withChild: 0 },
+  ]);
+  assert.deepEqual(items.map((i) => [shelfOf(i), i.part]), [["child", null], ["series", null]]);
 });

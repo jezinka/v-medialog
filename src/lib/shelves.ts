@@ -11,6 +11,8 @@ export interface ShelfItem {
   mediaType: string;
   coverUrl: string | null;
   discontinued: boolean;
+  /** Watched with the child: such spines stand on their own shelf */
+  withChild: boolean;
   /** First session of the season in the shown period, YYYY-MM-DD */
   date: string;
 }
@@ -23,6 +25,7 @@ export const SHELVES = [
   { key: "movie", label: "🎬 Filmy", types: MOVIE_TYPES },
   { key: "series", label: "📺 Seriale", types: ["series"] },
   { key: "anime", label: "🎌 Anime", types: ["anime"] },
+  { key: "child", label: "👶 Z dzieckiem", types: [] as string[] },
   { key: "play", label: "🎭 Sztuki teatralne", types: ["play"] },
   { key: "game", label: "🎮 Gry", types: ["game"] },
   { key: "podcast", label: "🎙️ Podcasty", types: ["podcast"] },
@@ -31,27 +34,35 @@ export const SHELVES = [
 
 export const SHELF_TYPES = SHELVES.flatMap((s) => s.types);
 
+/** The shelf a spine stands on: anything watched with the child has its own, the rest go by kind. */
+export const shelfOf = (i: { mediaType: string; withChild: boolean }) =>
+  i.withChild ? "child" : SHELVES.find((s) => s.types.includes(i.mediaType))?.key;
+
 interface ShelfSession {
   seasonId: number; seasonNumber: number | null; mediaId: number; title: string;
   author: string | null; mediaType: string; coverUrl: string | null; startDate: string; discontinued?: boolean | null;
+  withChild?: boolean | number | null;
 }
 
-/** One item per numbered season or per title, dated by its earliest session; parts are numbered when a title has several. */
+/** One item per numbered season or per title (and apart for sessions with the child), dated by its earliest session; parts are numbered when a title has several. */
 export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
   const byKey = new Map<string, ShelfSession>();
   for (const s of sessions) {
     if (!SHELF_TYPES.includes(s.mediaType)) continue;
     // Films never come in volumes: their seasons are only separate watches
     const number = MOVIE_TYPES.includes(s.mediaType) ? null : s.seasonNumber;
-    const key = `${s.mediaId}:${number ?? ""}`;
+    // Watched both alone and with the child: one spine on each shelf
+    const key = `${s.mediaId}:${number ?? ""}${s.withChild ? ":child" : ""}`;
     const seen = byKey.get(key);
     if (!seen || s.startDate < seen.startDate) byKey.set(key, { ...s, seasonNumber: number });
   }
-  const perMedia = new Map<number, number>();
-  for (const s of byKey.values()) perMedia.set(s.mediaId, (perMedia.get(s.mediaId) ?? 0) + 1);
+  // Distinct season numbers per title: the same season on the child shelf too is not a second part
+  const perMedia = new Map<number, Set<number | null>>();
+  for (const s of byKey.values()) perMedia.set(s.mediaId, (perMedia.get(s.mediaId) ?? new Set()).add(s.seasonNumber));
   return [...byKey].map(([key, s]) => ({
     key, mediaId: s.mediaId, title: s.title, author: s.author, mediaType: s.mediaType, coverUrl: s.coverUrl, discontinued: !!s.discontinued,
-    part: perMedia.get(s.mediaId)! > 1 ? s.seasonNumber : null,
+    withChild: !!s.withChild,
+    part: perMedia.get(s.mediaId)!.size > 1 ? s.seasonNumber : null,
     date: s.startDate,
   }));
 }
