@@ -49,3 +49,11 @@ test("sessions with the child make their own spine on the child shelf; the same 
   ]);
   assert.deepEqual(items.map((i) => [shelfOf(i), i.date]), [["child", "2026-01-01"], ["movie", "2026-02-01"]]);
 });
+
+test("a single season watched both alone and with the child gets no number on either spine", () => {
+  const items = shelfItems([
+    { ...s(1, 1, "2026-01-01", 1, "series"), withChild: 1 },
+    { ...s(1, 1, "2026-02-01", 1, "series"), withChild: 0 },
+  ]);
+  assert.deepEqual(items.map((i) => [shelfOf(i), i.part]), [["child", null], ["series", null]]);
+});

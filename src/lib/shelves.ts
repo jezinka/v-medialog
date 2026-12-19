@@ -56,12 +56,13 @@ export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
     const seen = byKey.get(key);
     if (!seen || s.startDate < seen.startDate) byKey.set(key, { ...s, seasonNumber: number });
   }
-  const perMedia = new Map<number, number>();
-  for (const s of byKey.values()) perMedia.set(s.mediaId, (perMedia.get(s.mediaId) ?? 0) + 1);
+  // Distinct season numbers per title: the same season on the child shelf too is not a second part
+  const perMedia = new Map<number, Set<number | null>>();
+  for (const s of byKey.values()) perMedia.set(s.mediaId, (perMedia.get(s.mediaId) ?? new Set()).add(s.seasonNumber));
   return [...byKey].map(([key, s]) => ({
     key, mediaId: s.mediaId, title: s.title, author: s.author, mediaType: s.mediaType, coverUrl: s.coverUrl, discontinued: !!s.discontinued,
     withChild: !!s.withChild,
-    part: perMedia.get(s.mediaId)! > 1 ? s.seasonNumber : null,
+    part: perMedia.get(s.mediaId)!.size > 1 ? s.seasonNumber : null,
     date: s.startDate,
   }));
 }

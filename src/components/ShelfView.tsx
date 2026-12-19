@@ -126,7 +126,8 @@ export default function ShelfView({ items, onOpen }: {
         Wszystko na jednej półce (wg daty)
       </label>
       {together ? (
-        <Shelf label="Wszystko" items={sortShelf(all, "date")} onOpen={onOpen} />
+        // One shelf has no child shelf to split onto, so a title watched both ways stands once
+        <Shelf label="Wszystko" items={sortShelf(shelfItems(items.map((i) => ({ ...i, withChild: false }))), "date")} onOpen={onOpen} />
       ) : SHELVES.map(({ key, label }) => {
         const shelf = all.filter((i) => shelfOf(i) === key);
         if (shelf.length === 0) return null;
