@@ -25,7 +25,7 @@ export default function CoverUrlField({
           {uploading ? "Wgrywam…" : "Wgraj"}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/avif"
             className="hidden"
             disabled={uploading}
             onChange={async (e) => {

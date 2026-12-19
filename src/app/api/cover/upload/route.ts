@@ -5,6 +5,7 @@ const ALLOWED_TYPES: Record<string, string> = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
+  "image/avif": ".avif",
   "image/gif": ".gif",
 };
 
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
 
     const ext = ALLOWED_TYPES[type];
     if (!ext) {
-      return NextResponse.json({ error: "Nieobsługiwany format (jpg/png/webp)" }, { status: 400 });
+      return NextResponse.json({ error: "Nieobsługiwany format (jpg/png/webp/avif)" }, { status: 400 });
     }
 
     const buffer = Buffer.from(data, "base64");
