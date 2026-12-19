@@ -96,16 +96,19 @@ function Spine({ item, letter, onOpen }: { item: ShelfItem; letter: string | nul
 function Shelf({ label, items, sort, onSort, onOpen }: {
   label: string; items: ShelfItem[]; sort?: ShelfSort; onSort?: (s: ShelfSort) => void; onOpen: (mediaId: number) => void;
 }) {
-  // A letter tag where each letter starts; a tag is TAG_PX wide, so on narrow spines one that would
-  // cover the previous tag is skipped (the spine still shows its title)
+  // A letter tag where each letter starts. A tag is TAG_PX wide: on narrow spines it waits for the first
+  // spine of its letter far enough from the previous tag (a letter that never gets room goes without).
+  // ponytail: widths are summed across row wraps, so a new row's first spine may wait needlessly
   const tags: (string | null)[] = [];
   let sinceTag = Infinity;
+  let pending: string | null = null;
   items.forEach((i, n) => {
     const letter = sort ? shelfLetter(i, sort) : null;
-    const show = startsLetter(letter, n && sort ? shelfLetter(items[n - 1], sort) : null) && sinceTag >= TAG_PX;
-    if (show) sinceTag = 0;
+    if (startsLetter(letter, n && sort ? shelfLetter(items[n - 1], sort) : null)) pending = letter;
+    const show = pending != null && letter != null && sinceTag >= TAG_PX;
+    tags.push(show ? pending : null);
+    if (show) { pending = null; sinceTag = 0; }
     sinceTag += Number(spineStyle(i).width);
-    tags.push(show ? letter : null);
   });
   return (
     <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
