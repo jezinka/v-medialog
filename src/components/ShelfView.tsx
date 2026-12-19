@@ -148,7 +148,8 @@ export default function ShelfView({ items, only = null, onOpen }: {
     .map(({ key, label }) => ({ key, label, items: outside(key === "cinema" ? merged.filter(isCinema) : all.filter((i) => shelfOf(i) === key)) }))
     .filter((s) => s.items.length > 0);
 
-  if (together ? merged.length === 0 : universes.length === 0 && shelves.length === 0) {
+  // Same test as the render below: a tile filter overrides "together"
+  if (together && only == null ? merged.length === 0 : universes.length === 0 && shelves.length === 0) {
     return <p className="text-sm text-gray-400 py-8 text-center">Nic nie stoi na półkach w tym okresie</p>;
   }
 
