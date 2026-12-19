@@ -81,6 +81,7 @@ test("index letters: title or author surname, digits as #, none by date or witho
   assert.equal(shelfLetter(item("1670", "2026-01-01"), "title"), "#");
   assert.equal(shelfLetter(item("÷ (Deluxe)", "2026-01-01"), "title"), "#");
   assert.equal(shelfLetter(item("+", "2026-01-01"), "title"), "#");
+  assert.equal(shelfLetter(item("\u200bZero", "2026-01-01"), "title"), "Z");
   assert.equal(shelfLetter(item("Ala", "2026-01-01", "Neil Gaiman"), "author"), "G");
   assert.equal(shelfLetter(item("Ala", "2026-01-01"), "author"), null);
   assert.equal(shelfLetter(item("Ala", "2026-01-01", "Neil Gaiman"), "date"), null);

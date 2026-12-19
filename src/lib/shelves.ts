@@ -91,8 +91,8 @@ const surname = (author: string) => author.split(",")[0].trim().split(/\s+/).pop
 /** The index letter a spine files under: the title's, or the author's surname's; digits and symbols („÷”, „+”) file under "#", as they sort before letters. None when sorted by date or without an author. */
 export function shelfLetter(item: ShelfItem, by: ShelfSort): string | null {
   const text = by === "title" ? item.title : by === "author" && item.author ? surname(item.author) : null;
-  // First character that is not punctuation or space: punctuation is ignored by the sort, symbols are not
-  const c = text?.match(/[^\p{P}\s]/u)?.[0];
+  // First character that is not punctuation, space or invisible (zero-width, soft hyphen): those the sort ignores, symbols it does not
+  const c = text?.match(/[^\p{P}\s\p{Cf}]/u)?.[0];
   if (!c) return null;
   return /\p{L}/u.test(c) ? c.toLocaleUpperCase("pl") : "#";
 }
