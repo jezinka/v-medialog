@@ -78,9 +78,22 @@ export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
 /** Spines for a single shelf (all together, or the cinema): a title watched alone and with the child stands once. */
 export const mergedShelfItems = (sessions: ShelfSession[]) => shelfItems(sessions.map((s) => ({ ...s, withChild: false })));
 
-const pl = (a: string, b: string) => a.localeCompare(b, "pl", { sensitivity: "base" });
+// Punctuation ignored, so „Lalka” files under L, where its letter tag says it is
+const pl = (a: string, b: string) => a.localeCompare(b, "pl", { sensitivity: "base", ignorePunctuation: true });
 // ponytail: last word of the first author ("Ursula K. Le Guin" sorts under "Guin"); store a sort name if that bites
 const surname = (author: string) => author.split(",")[0].trim().split(/\s+/).pop() ?? "";
+
+/** The index letter a spine files under: the title's, or the author's surname's; digits file under "#". None when sorted by date or without an author. */
+export function shelfLetter(item: ShelfItem, by: ShelfSort): string | null {
+  const text = by === "title" ? item.title : by === "author" && item.author ? surname(item.author) : null;
+  const c = text?.match(/[\p{L}\p{N}]/u)?.[0];
+  if (!c) return null;
+  return /\p{N}/u.test(c) ? "#" : c.toLocaleUpperCase("pl");
+}
+
+/** Where a new letter starts, so a letter tag shows once per run ("É" files with "E", as the sort does). */
+export const startsLetter = (letter: string | null, previous: string | null) =>
+  letter != null && (previous == null || pl(letter, previous) !== 0);
 
 /** Sorted copy; by author means by surname, titles without an author last, ties fall back to title, then volume. */
 export function sortShelf(items: ShelfItem[], by: ShelfSort): ShelfItem[] {

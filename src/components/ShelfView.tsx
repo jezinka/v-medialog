@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import CoverImg from "./CoverImg";
-import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfOf, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfLetter, shelfOf, sortShelf, startsLetter, type ShelfItem, type ShelfSort } from "@/lib/shelves";
 import { TV_TYPES } from "@/lib/utils";
 
 const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
 /** Space for the tallest spine; a plank is drawn under every row of spines */
 const ROW_PX = 210;
 const PLANK_PX = 12;
+/** Width of a letter tag on the plank (min-w-5) */
+const TAG_PX = 20;
 const shelfBg: CSSProperties = {
   background: `repeating-linear-gradient(to bottom, transparent 0 ${ROW_PX}px, #8b5a2b ${ROW_PX}px ${ROW_PX + PLANK_PX}px)`,
 };
@@ -48,7 +50,7 @@ function spineStyle(item: ShelfItem): CSSProperties {
   }
 }
 
-function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) => void }) {
+function Spine({ item, letter, onOpen }: { item: ShelfItem; letter: string | null; onOpen: (mediaId: number) => void }) {
   const title = item.part == null ? item.title : `${item.title} ${TV_TYPES.includes(item.mediaType) ? "S" : ""}${item.part}`;
   const label = (item.author ? `${title} — ${item.author}` : title) + (item.discontinued ? " (porzucone)" : "");
   // Rendered only on hover or focus: a hidden <img> still downloads, and a full shelf has hundreds
@@ -66,6 +68,12 @@ function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) =>
       onMouseEnter={() => setShowCover(true)} onMouseLeave={() => setShowCover(false)}
       onFocus={() => setShowCover(true)} onBlur={() => setShowCover(false)}
     >
+      {letter && (
+        // Index tag on the plank where a new letter starts
+        <span aria-hidden className="absolute z-10 left-0 -bottom-1 min-w-5 h-5 px-1 rounded bg-blue-700 text-white text-xs font-bold leading-5 text-center shadow pointer-events-none">
+          {letter}
+        </span>
+      )}
       {showCover && item.coverUrl && (
         <div className="absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-1 pointer-events-none">
           <CoverImg src={item.coverUrl} alt="" width={112} height={168} className="w-28 h-auto max-w-none rounded shadow-lg border border-gray-200" />
@@ -88,6 +96,20 @@ function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) =>
 function Shelf({ label, items, sort, onSort, onOpen }: {
   label: string; items: ShelfItem[]; sort?: ShelfSort; onSort?: (s: ShelfSort) => void; onOpen: (mediaId: number) => void;
 }) {
+  // A letter tag where each letter starts. A tag is TAG_PX wide: on narrow spines it waits for the first
+  // spine of its letter far enough from the previous tag (a letter that never gets room goes without).
+  // ponytail: widths are summed across row wraps, so a new row's first spine may wait needlessly
+  const tags: (string | null)[] = [];
+  let sinceTag = Infinity;
+  let pending: string | null = null;
+  items.forEach((i, n) => {
+    const letter = sort ? shelfLetter(i, sort) : null;
+    if (startsLetter(letter, n && sort ? shelfLetter(items[n - 1], sort) : null)) pending = letter;
+    const show = pending != null && letter != null && sinceTag >= TAG_PX;
+    tags.push(show ? pending : null);
+    if (show) { pending = null; sinceTag = 0; }
+    sinceTag += Number(spineStyle(i).width);
+  });
   return (
     <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-2">
@@ -102,7 +124,7 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
         )}
       </div>
       <div className="flex flex-wrap px-2 bg-amber-50/40" style={shelfBg}>
-        {items.map((i) => <Spine key={i.key} item={i} onOpen={onOpen} />)}
+        {items.map((i, n) => <Spine key={i.key} item={i} letter={tags[n]} onOpen={onOpen} />)}
       </div>
     </section>
   );
