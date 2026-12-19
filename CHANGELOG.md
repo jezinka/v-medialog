@@ -6,6 +6,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- Dziennik ma nowy widok „Półki”: przeczytane i obejrzane w danym roku tytuły stoją na półkach — książki i komiksy jako grzbiety z tytułem i autorem, filmy i seriale jako pudełka DVD, płyty jako pudełka CD. Każdą półkę można osobno posortować po tytule, autorze albo dacie, a „Wszystko na jednej półce” ustawia wszystko razem według daty.
+
 ## 2026-12-18
 
 - „Uzupełnij z lubimyczytac.pl” przyjmuje też sam tytuł: pokazuje listę wyników wyszukiwania z okładkami i autorami, z której wybierasz właściwą książkę.

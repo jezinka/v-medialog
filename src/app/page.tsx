@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Calendar from "@/components/Calendar";
 import GanttView from "@/components/GanttView";
+import ShelfView from "@/components/ShelfView";
 import AddMediaModal from "@/components/AddMediaModal";
 import Modal from "@/components/Modal";
 import PageContainer from "@/components/PageContainer";
@@ -27,11 +28,12 @@ function LogContent() {
   const yearParam = searchParams.get("year");
   const year = yearParam ? parseInt(yearParam) : new Date().getFullYear();
   // The timeline is the default; the calendar is for entering sessions
-  const gantt = searchParams.get("view") !== "calendar";
+  const viewParam = searchParams.get("view");
+  const view = viewParam === "calendar" || viewParam === "shelves" ? viewParam : "gantt";
 
-  const setView = (view: "calendar" | "gantt") => {
+  const setView = (view: "calendar" | "gantt" | "shelves") => {
     const params = new URLSearchParams(searchParams.toString());
-    if (view === "calendar") params.set("view", "calendar"); else params.delete("view");
+    if (view !== "gantt") params.set("view", view); else params.delete("view");
     router.replace(`?${params}`);
   };
 
@@ -129,19 +131,21 @@ function LogContent() {
       ) : (
         <>
           <div className="flex gap-1" role="group" aria-label="Widok dziennika">
-            {([["gantt", "📊 Oś czasu"], ["calendar", "📅 Kalendarz"]] as const).map(([view, label]) => (
+            {([["gantt", "📊 Oś czasu"], ["calendar", "📅 Kalendarz"], ["shelves", "📚 Półki"]] as const).map(([v, label]) => (
               <button
-                key={view}
-                onClick={() => setView(view)}
-                aria-pressed={gantt === (view === "gantt")}
+                key={v}
+                onClick={() => setView(v)}
+                aria-pressed={view === v}
                 className="px-3 py-1.5 rounded-lg text-sm border border-gray-200 aria-pressed:bg-gray-900 aria-pressed:text-white aria-pressed:border-gray-900 hover:bg-gray-50 aria-pressed:hover:bg-gray-900"
               >
                 {label}
               </button>
             ))}
           </div>
-          {gantt ? (
+          {view === "gantt" ? (
             <GanttView year={year} items={logItems} onOpen={openMedia} />
+          ) : view === "shelves" ? (
+            <ShelfView items={calendarItems} onOpen={openMedia} />
           ) : (
             <Calendar
               year={year}
