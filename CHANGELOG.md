@@ -6,6 +6,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- Liczniki w statystykach zgadzają się z półkami: każda półka ma swój kafelek z tą samą liczbą (np. komiksy liczone są osobno, a każdy tom osobno), a „Kino” liczy filmy obejrzane w kinie.
+
 ## 2026-12-19
 
 - Statystyki pokazują teraz półki: książki i komiksy jako grzbiety z tytułem i autorem, filmy, seriale i anime jako pudełka DVD, płyty jako pudełka CD, a do tego półki na sztuki teatralne, gry i podcasty. Każdą półkę można osobno posortować po tytule, autorze albo dacie, a „Wszystko na jednej półce” ustawia wszystko razem według daty. Każdy tom komiksu czy sezon serialu to osobny grzbiet z numerem, a po najechaniu na grzbiet widać okładkę.
