@@ -6,6 +6,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- Tytuły zaczynające się symbolem (np. „÷”, „+”) dostają na półce literkę „#” razem z cyframi, zamiast litery z dalszej części tytułu.
+
 ## 2026-12-19
 
 - Porzucone tytuły nie są już przekreślone na półkach; że są porzucone, widać tylko w opisie po najechaniu.

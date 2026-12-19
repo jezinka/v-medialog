@@ -79,6 +79,8 @@ test("a film seen in the cinema alone and with the child is one cinema spine onc
 test("index letters: title or author surname, digits as #, none by date or without author", () => {
   assert.equal(shelfLetter(item("„łąka”", "2026-01-01"), "title"), "Ł");
   assert.equal(shelfLetter(item("1670", "2026-01-01"), "title"), "#");
+  assert.equal(shelfLetter(item("÷ (Deluxe)", "2026-01-01"), "title"), "#");
+  assert.equal(shelfLetter(item("+", "2026-01-01"), "title"), "#");
   assert.equal(shelfLetter(item("Ala", "2026-01-01", "Neil Gaiman"), "author"), "G");
   assert.equal(shelfLetter(item("Ala", "2026-01-01"), "author"), null);
   assert.equal(shelfLetter(item("Ala", "2026-01-01", "Neil Gaiman"), "date"), null);
@@ -91,6 +93,11 @@ test("a title in quotes sorts under its first letter, so letter tags run in orde
   assert.deepEqual(sorted.map((i) => shelfLetter(i, "title")), ["A", "I", "L", "L", "Z"]);
   assert.deepEqual(sorted.map((i, n) => startsLetter(shelfLetter(i, "title"), n ? shelfLetter(sorted[n - 1], "title") : null)),
     [true, true, true, false, true]);
+});
+
+test("symbol titles sort before digits and share their # tag", () => {
+  const sorted = sortShelf(["11", "Abstrakt", "÷ (Deluxe)", "+", "1989"].map((t) => item(t, "2026-01-01")), "title");
+  assert.deepEqual(sorted.map((i) => shelfLetter(i, "title")), ["#", "#", "#", "#", "A"]);
 });
 
 test("a shelf per universe, by name, mixing kinds; titles outside a universe stay out", () => {
