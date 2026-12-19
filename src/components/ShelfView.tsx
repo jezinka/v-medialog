@@ -8,6 +8,8 @@ const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["a
 /** Space for the tallest spine; a plank is drawn under every row of spines */
 const ROW_PX = 210;
 const PLANK_PX = 12;
+/** Width of a letter tag on the plank (min-w-5) */
+const TAG_PX = 20;
 const shelfBg: CSSProperties = {
   background: `repeating-linear-gradient(to bottom, transparent 0 ${ROW_PX}px, #8b5a2b ${ROW_PX}px ${ROW_PX + PLANK_PX}px)`,
 };
@@ -94,6 +96,17 @@ function Spine({ item, letter, onOpen }: { item: ShelfItem; letter: string | nul
 function Shelf({ label, items, sort, onSort, onOpen }: {
   label: string; items: ShelfItem[]; sort?: ShelfSort; onSort?: (s: ShelfSort) => void; onOpen: (mediaId: number) => void;
 }) {
+  // A letter tag where each letter starts; a tag is TAG_PX wide, so on narrow spines one that would
+  // cover the previous tag is skipped (the spine still shows its title)
+  const tags: (string | null)[] = [];
+  let sinceTag = Infinity;
+  items.forEach((i, n) => {
+    const letter = sort ? shelfLetter(i, sort) : null;
+    const show = startsLetter(letter, n && sort ? shelfLetter(items[n - 1], sort) : null) && sinceTag >= TAG_PX;
+    if (show) sinceTag = 0;
+    sinceTag += Number(spineStyle(i).width);
+    tags.push(show ? letter : null);
+  });
   return (
     <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-2">
@@ -108,11 +121,7 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
         )}
       </div>
       <div className="flex flex-wrap px-2 bg-amber-50/40" style={shelfBg}>
-        {items.map((i, n) => {
-          const letter = sort ? shelfLetter(i, sort) : null;
-          const starts = startsLetter(letter, n && sort ? shelfLetter(items[n - 1], sort) : null);
-          return <Spine key={i.key} item={i} letter={starts ? letter : null} onOpen={onOpen} />;
-        })}
+        {items.map((i, n) => <Spine key={i.key} item={i} letter={tags[n]} onOpen={onOpen} />)}
       </div>
     </section>
   );

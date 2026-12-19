@@ -84,3 +84,11 @@ test("index letters: title or author surname, digits as #, none by date or witho
   assert.equal(shelfLetter(item("Ala", "2026-01-01", "Neil Gaiman"), "date"), null);
   assert.deepEqual(["E", "É", "F", null].map((l, i, a) => startsLetter(l, i ? a[i - 1] : null)), [true, false, true, false]);
 });
+
+test("a title in quotes sorts under its first letter, so letter tags run in order", () => {
+  const items = ["Lis", "„Lalka”", "Ala", "...i inne", "Zorro"].map((t) => item(t, "2026-01-01"));
+  const sorted = sortShelf(items, "title");
+  assert.deepEqual(sorted.map((i) => shelfLetter(i, "title")), ["A", "I", "L", "L", "Z"]);
+  assert.deepEqual(sorted.map((i, n) => startsLetter(shelfLetter(i, "title"), n ? shelfLetter(sorted[n - 1], "title") : null)),
+    [true, true, true, false, true]);
+});
