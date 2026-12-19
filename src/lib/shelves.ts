@@ -1,3 +1,5 @@
+import { MOVIE_TYPES, TV_TYPES } from "./utils.ts";
+
 export interface ShelfItem {
   /** One spine per numbered season (a comic volume, a series season); re-reads and re-watches, which add unnumbered seasons, share one */
   key: string;
@@ -17,13 +19,12 @@ export type ShelfSort = "date" | "title" | "author";
 export const SHELVES = [
   { key: "book", label: "📚 Książki", types: ["book"] },
   { key: "comic", label: "📖 Komiksy", types: ["comic"] },
-  { key: "movie", label: "🎬 Filmy", types: ["movie", "cartoon"] },
-  { key: "series", label: "📺 Seriale", types: ["series", "anime"] },
+  { key: "movie", label: "🎬 Filmy", types: MOVIE_TYPES },
+  { key: "series", label: "📺 Seriale", types: TV_TYPES },
   { key: "record", label: "🎵 Płyty", types: ["record"] },
 ];
 
 export const SHELF_TYPES = SHELVES.flatMap((s) => s.types);
-const MOVIE_TYPES = ["movie", "cartoon"];
 
 interface ShelfSession {
   seasonId: number; seasonNumber: number | null; mediaId: number; title: string;
