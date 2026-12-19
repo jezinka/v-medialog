@@ -13,16 +13,15 @@ const shelfBg: CSSProperties = {
 /** Stable pseudo-random number per title, so a spine keeps its colour and size between visits */
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+// Lightness picked so every hue keeps WCAG 4.5:1 with its text: white on 30%, near-black on 70%
 function spineStyle(item: ShelfItem): CSSProperties {
   const h = hash(item.title);
   const hue = h % 360;
-  // Yellow to cyan stay light even when darkened, so white text on them is unreadable
-  const ink = hue >= 45 && hue < 200 ? "#111" : "#fff";
   switch (item.mediaType) {
     case "book":
-      return { width: 24 + (h % 17), height: 150 + (h >>> 4) % 50, background: `hsl(${hue} 40% 38%)`, color: ink, borderRadius: 2 };
+      return { width: 24 + (h % 17), height: 150 + (h >>> 4) % 50, background: `hsl(${hue} 40% 30%)`, color: "#fff", borderRadius: 2 };
     case "comic":
-      return { width: 13 + (h % 7), height: 180 + (h >>> 4) % 20, background: `hsl(${hue} 75% 52%)`, color: ink, borderRadius: 1 };
+      return { width: 13 + (h % 7), height: 180 + (h >>> 4) % 20, background: `hsl(${hue} 80% 70%)`, color: "#111", borderRadius: 1 };
     case "record": // CD jewel case: clear plastic over a printed inlay
       return {
         width: 17, height: 125, color: "#111", borderRadius: 1,
@@ -31,8 +30,8 @@ function spineStyle(item: ShelfItem): CSSProperties {
       };
     default: // DVD case: dark plastic with a coloured label strip
       return {
-        width: 26, height: 190, color: ink, borderRadius: 3,
-        background: `linear-gradient(to right, #111 0 3px, hsl(${hue} 50% 35%) 3px calc(100% - 3px), #111 calc(100% - 3px))`,
+        width: 26, height: 190, color: "#fff", borderRadius: 3,
+        background: `linear-gradient(to right, #111 0 3px, hsl(${hue} 50% 30%) 3px calc(100% - 3px), #111 calc(100% - 3px))`,
       };
   }
 }
