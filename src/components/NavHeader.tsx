@@ -29,7 +29,7 @@ const TAB_BUTTONS = [
   { path: "/import", icon: "/icons/icons8-gear-96.png", tooltip: "Admin" },
 ];
 
-const YEAR_TABS = ["/", "/stats"];
+const YEAR_TABS = ["/"];
 
 export default function NavHeader() {
   const router = useRouter();

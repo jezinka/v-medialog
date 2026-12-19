@@ -1,0 +1,139 @@
+"use client";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import CoverImg from "./CoverImg";
+import { SHELVES, shelfItems, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { TV_TYPES } from "@/lib/utils";
+
+const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
+/** Space for the tallest spine; a plank is drawn under every row of spines */
+const ROW_PX = 210;
+const PLANK_PX = 12;
+const shelfBg: CSSProperties = {
+  background: `repeating-linear-gradient(to bottom, transparent 0 ${ROW_PX}px, #8b5a2b ${ROW_PX}px ${ROW_PX + PLANK_PX}px)`,
+};
+
+/** Stable pseudo-random number per title, so a spine keeps its colour and size between visits */
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+// Lightness picked so every hue keeps WCAG 4.5:1 with its text: white on 30%, near-black on 70%
+function spineStyle(item: ShelfItem): CSSProperties {
+  const h = hash(item.title);
+  const hue = h % 360;
+  switch (item.mediaType) {
+    case "book":
+      return { width: 24 + (h % 17), height: 150 + (h >>> 4) % 50, background: `hsl(${hue} 40% 30%)`, color: "#fff", borderRadius: 2 };
+    case "comic":
+      return { width: 13 + (h % 7), height: 180 + (h >>> 4) % 20, background: `hsl(${hue} 80% 70%)`, color: "#111", borderRadius: 1 };
+    case "game": // Console game case: the same red plastic for every title
+      return { width: 15, height: 165, background: "hsl(0 75% 38%)", color: "#fff", borderRadius: 2 };
+    case "play": // Theatre programme: a thin paper booklet
+      return { width: 12, height: 150, background: `hsl(${hue} 30% 85%)`, color: "#111", borderRadius: 1 };
+    case "podcast": // Cassette case
+      return {
+        width: 15, height: 105, color: "#111", borderRadius: 1,
+        background: `linear-gradient(to right, rgba(255,255,255,.6), rgba(255,255,255,.2) 40%, rgba(255,255,255,.5)), hsl(${hue} 45% 70%)`,
+        border: "1px solid #9ca3af",
+      };
+    case "record": // CD jewel case: clear plastic over a printed inlay
+      return {
+        width: 17, height: 125, color: "#111", borderRadius: 1,
+        background: `linear-gradient(to right, rgba(255,255,255,.7), rgba(255,255,255,.2) 40%, rgba(255,255,255,.6)), hsl(${hue} 55% 75%)`,
+        border: "1px solid #9ca3af",
+      };
+    default: // DVD case: dark plastic with a coloured label strip
+      return {
+        width: 26, height: 190, color: "#fff", borderRadius: 3,
+        background: `linear-gradient(to right, #111 0 3px, hsl(${hue} 50% 30%) 3px calc(100% - 3px), #111 calc(100% - 3px))`,
+      };
+  }
+}
+
+function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) => void }) {
+  const title = item.part == null ? item.title : `${item.title} ${TV_TYPES.includes(item.mediaType) ? "S" : ""}${item.part}`;
+  const label = (item.author ? `${title} — ${item.author}` : title) + (item.discontinued ? " (porzucone)" : "");
+  // Rendered only on hover or focus: a hidden <img> still downloads, and a full shelf has hundreds
+  const [showCover, setShowCover] = useState(false);
+  // Escape hides it without moving the pointer (WCAG 1.4.13)
+  useEffect(() => {
+    if (!showCover) return;
+    const hide = (e: KeyboardEvent) => { if (e.key === "Escape") setShowCover(false); };
+    window.addEventListener("keydown", hide);
+    return () => window.removeEventListener("keydown", hide);
+  }, [showCover]);
+  return (
+    <div
+      className="relative flex items-end shrink-0" style={{ height: ROW_PX + PLANK_PX, paddingBottom: PLANK_PX }}
+      onMouseEnter={() => setShowCover(true)} onMouseLeave={() => setShowCover(false)}
+      onFocus={() => setShowCover(true)} onBlur={() => setShowCover(false)}
+    >
+      {showCover && item.coverUrl && (
+        <div className="absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-1 pointer-events-none">
+          <CoverImg src={item.coverUrl} alt="" width={112} height={168} className="w-28 h-auto max-w-none rounded shadow-lg border border-gray-200" />
+        </div>
+      )}
+      <button
+        onClick={() => onOpen(item.mediaId)}
+        title={label}
+        aria-label={label}
+        style={{ ...spineStyle(item), writingMode: "vertical-rl" }}
+        className="flex items-center justify-between gap-1 overflow-hidden px-0.5 py-2 text-[10px] leading-none shadow-[inset_-2px_0_3px_rgba(0,0,0,.25)] hover:-translate-y-1 transition-transform"
+      >
+        <span className={`font-semibold truncate ${item.discontinued ? "line-through" : ""}`}>{title}</span>
+        {item.author && <span className="font-normal truncate shrink-[2]">{item.author}</span>}
+      </button>
+    </div>
+  );
+}
+
+function Shelf({ label, items, sort, onSort, onOpen }: {
+  label: string; items: ShelfItem[]; sort?: ShelfSort; onSort?: (s: ShelfSort) => void; onOpen: (mediaId: number) => void;
+}) {
+  return (
+    <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="font-semibold text-gray-900 text-sm">{label} <span className="text-gray-400 font-normal">{items.length}</span></h2>
+        {onSort && (
+          <label className="text-xs text-gray-500 flex items-center gap-1">
+            Sortuj
+            <select value={sort} onChange={(e) => onSort(e.target.value as ShelfSort)} className="border border-gray-200 rounded px-1 py-0.5">
+              {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <div className="flex flex-wrap px-2 bg-amber-50/40" style={shelfBg}>
+        {items.map((i) => <Spine key={i.key} item={i} onOpen={onOpen} />)}
+      </div>
+    </section>
+  );
+}
+
+/** Logged titles as spines on shelves, one shelf per kind or all together by date. */
+export default function ShelfView({ items, onOpen }: {
+  items: Parameters<typeof shelfItems>[0];
+  onOpen: (mediaId: number) => void;
+}) {
+  const [together, setTogether] = useState(false);
+  const [sorts, setSorts] = useState<Record<string, ShelfSort>>({});
+  const all = useMemo(() => shelfItems(items), [items]);
+
+  if (all.length === 0) return <p className="text-sm text-gray-400 py-8 text-center">Nic nie stoi na półkach w tym okresie</p>;
+
+  return (
+    <div className="space-y-4">
+      <label className="flex items-center gap-2 text-sm text-gray-700">
+        <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
+        Wszystko na jednej półce (wg daty)
+      </label>
+      {together ? (
+        <Shelf label="Wszystko" items={sortShelf(all, "date")} onOpen={onOpen} />
+      ) : SHELVES.map(({ key, label, types }) => {
+        const shelf = all.filter((i) => types.includes(i.mediaType));
+        if (shelf.length === 0) return null;
+        const sort = sorts[key] ?? "title";
+        return <Shelf key={key} label={label} items={sortShelf(shelf, sort)} sort={sort}
+          onSort={(s) => setSorts((p) => ({ ...p, [key]: s }))} onOpen={onOpen} />;
+      })}
+    </div>
+  );
+}

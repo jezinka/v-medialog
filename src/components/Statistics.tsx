@@ -1,38 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BOOK_TYPES, formatDate, MEDIA_TYPE_EMOJI, MONTH_NAMES, MOVIE_TYPES } from "@/lib/utils";
-
-const SERIES_TYPES = ["series"];
-const ANIME_TYPES = ["anime"];
+import ShelfView from "@/components/ShelfView";
+import { inYear, sessionYears } from "@/lib/shelves";
+import { BOOK_TYPES, MOVIE_TYPES } from "@/lib/utils";
 
 interface MediaItem {
   id: number;
   mediaId: number;
-  seasonId?: number | null;
+  seasonId: number;
+  seasonNumber: number | null;
   title: string;
   author: string | null;
   mediaType: string;
+  coverUrl: string | null;
+  discontinued: boolean | null;
   startDate: string;
   endDate: string | null;
-  volumeEpisode: string | null;
-  discontinued: boolean | null;
   cinema?: boolean | number | null;
-  withChild?: boolean | number | null;
-  tagList?: { id: number; name: string }[];
-}
-
-interface Props {
-  items: MediaItem[];
-  year: number;
-}
-
-function mediaOverlapsMonth(item: MediaItem, year: number, month: number): boolean {
-  const monthStart = `${year}-${String(month + 1).padStart(2, "0")}-01`;
-  const lastDay = new Date(year, month + 1, 0).getDate();
-  const monthEnd = `${year}-${String(month + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
-  const end = item.endDate || item.startDate;
-  return item.startDate <= monthEnd && end >= monthStart;
 }
 
 function groupByTitle(items: MediaItem[]): MediaItem[] {
@@ -53,110 +38,53 @@ function groupByTitle(items: MediaItem[]): MediaItem[] {
   });
 }
 
-function StatisticsItem({ item }: { item: MediaItem }) {
-  const date = item.endDate && item.endDate !== item.startDate
-    ? `${formatDate(item.startDate)}–${formatDate(item.endDate)}`
-    : formatDate(item.startDate);
-  const details = [
-    item.author,
-    item.volumeEpisode && !BOOK_TYPES.includes(item.mediaType) ? `Sezon ${item.volumeEpisode}` : null,
-    date,
-  ].filter(Boolean);
+const pill = (on: boolean) =>
+  `px-3 py-1 rounded-full text-xs font-medium transition-colors ${on ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`;
 
-  return (
-    <a href={`/media/${item.mediaId}`} className={`block rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 hover:bg-gray-100 transition-colors ${item.discontinued ? "opacity-60" : ""}`}>
-      <p className={`truncate text-xs font-medium text-gray-800 ${item.discontinued ? "line-through" : ""}`}>
-        {MEDIA_TYPE_EMOJI[item.mediaType] ?? "📄"} {item.title}
-      </p>
-      <p className="truncate text-[11px] text-gray-500">
-        {details.join(" · ")}{item.cinema ? " · 🎟️ Kino" : ""}{item.withChild ? " · 👶 Z dzieckiem" : ""}
-      </p>
-      {item.tagList && item.tagList.length > 0 && (
-        <p className="truncate text-[10px] text-gray-400">{item.tagList.map((tag) => `#${tag.name}`).join(" ")}</p>
-      )}
-    </a>
-  );
-}
+/** Counters and shelves for everything logged, or for one year. */
+export default function Statistics({ items, onOpen }: { items: MediaItem[]; onOpen: (mediaId: number) => void }) {
+  const years = useMemo(() => sessionYears(items), [items]);
+  const thisYear = new Date().getFullYear();
+  // Open on the current year when it has anything logged
+  const [picked, setPicked] = useState<number | null>(years.includes(thisYear) ? thisYear : null);
+  // A refetch can leave the picked year without sessions: fall back to everything
+  const year = picked != null && years.includes(picked) ? picked : null;
 
-export default function Statistics({ items, year }: Props) {
-  const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
-
-  const filtered = useMemo(() => {
-    if (selectedMonth === null) return items;
-    return items.filter((item) => mediaOverlapsMonth(item, year, selectedMonth));
-  }, [items, year, selectedMonth]);
-
+  const filtered = useMemo(() => year == null ? items : items.filter((i) => inYear(i, year)), [items, year]);
   const grouped = useMemo(() => groupByTitle(filtered), [filtered]);
-  const books = grouped.filter((item) => BOOK_TYPES.includes(item.mediaType));
-  const movies = grouped.filter((item) => MOVIE_TYPES.includes(item.mediaType));
-  const series = grouped.filter((item) => SERIES_TYPES.includes(item.mediaType));
-  const anime = grouped.filter((item) => ANIME_TYPES.includes(item.mediaType));
-  const plays = grouped.filter((item) => item.mediaType === "play");
-  const games = grouped.filter((item) => item.mediaType === "game");
-  const podcasts = grouped.filter((item) => item.mediaType === "podcast");
-  const records = grouped.filter((item) => item.mediaType === "record");
-  const cinemaMovies = movies.filter((item) => item.cinema);
-  const sections = [
-    ["📚 Przeczytane", books],
-    ["🎬 Filmy", movies],
-    ["📺 Seriale", series],
-    ["🎌 Anime", anime],
-    ["🎭 Sztuki teatralne", plays],
-    ["🎮 Gry", games],
-    ["🎙️ Podcasty", podcasts],
-    ["🎵 Płyty", records],
-  ] as const;
+  const count = (types: string[]) => grouped.filter((i) => types.includes(i.mediaType)).length;
   const counters = [
-    { label: "Książek", count: books.length, always: true },
-    { label: "Filmów", count: movies.length, always: true },
-    { label: "Seriali", count: series.length, always: true },
-    { label: "🎟️ Kino", count: cinemaMovies.length },
-    { label: "🎭 Teatr", count: plays.length },
-    { label: "🎮 Gier", count: games.length },
-    { label: "🎙️ Podcastów", count: podcasts.length },
-    { label: "🎵 Płyt", count: records.length },
+    { label: "Książek", count: count(BOOK_TYPES), always: true },
+    { label: "Filmów", count: count(MOVIE_TYPES), always: true },
+    { label: "Seriali", count: count(["series"]), always: true },
+    { label: "🎌 Anime", count: count(["anime"]) },
+    { label: "🎟️ Kino", count: grouped.filter((i) => MOVIE_TYPES.includes(i.mediaType) && i.cinema).length },
+    { label: "🎭 Teatr", count: count(["play"]) },
+    { label: "🎮 Gier", count: count(["game"]) },
+    { label: "🎙️ Podcastów", count: count(["podcast"]) },
+    { label: "🎵 Płyt", count: count(["record"]) },
   ];
 
   return (
-    <div className="bg-white rounded-2xl shadow border border-gray-100 p-4">
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <h3 className="text-lg font-semibold text-gray-900 mr-2">Statystyki</h3>
-        <button
-          onClick={() => setSelectedMonth(null)}
-          className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${selectedMonth === null ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
-        >
-          Cały rok
-        </button>
-        {MONTH_NAMES.map((name, index) => (
-          <button
-            key={name}
-            onClick={() => setSelectedMonth(index === selectedMonth ? null : index)}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${selectedMonth === index ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
-          >
-            {name.slice(0, 3)}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-2 mb-4">
-        {counters.filter(({ count, always }) => always || count > 0).map(({ label, count }) => (
-          <div key={label} className="flex-1 min-w-[70px] bg-gray-50 rounded-xl px-2 py-2 text-center">
-            <div className="text-xl font-bold text-gray-900">{count}</div>
-            <div className="text-xs text-gray-500">{label}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {sections.filter(([, sectionItems]) => sectionItems.length > 0).map(([title, sectionItems]) => (
-          <section key={title}>
-            <h4 className="text-sm font-semibold text-gray-700 mb-2">{title}</h4>
-            <div className="space-y-1.5">
-              {sectionItems.map((item) => <StatisticsItem key={`${item.mediaType}-${item.id}`} item={item} />)}
+    <div className="space-y-4">
+      <div className="bg-white rounded-2xl shadow border border-gray-100 p-4">
+        <div className="flex flex-wrap items-center gap-2 mb-4" role="group" aria-label="Okres">
+          <h3 className="text-lg font-semibold text-gray-900 mr-2">Statystyki</h3>
+          <button onClick={() => setPicked(null)} aria-pressed={year == null} className={pill(year == null)}>Wszystko</button>
+          {years.map((y) => (
+            <button key={y} onClick={() => setPicked(y)} aria-pressed={year === y} className={pill(year === y)}>{y}</button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {counters.filter(({ count, always }) => always || count > 0).map(({ label, count }) => (
+            <div key={label} className="flex-1 min-w-[70px] bg-gray-50 rounded-xl px-2 py-2 text-center">
+              <div className="text-xl font-bold text-gray-900">{count}</div>
+              <div className="text-xs text-gray-500">{label}</div>
             </div>
-          </section>
-        ))}
+          ))}
+        </div>
       </div>
+      <ShelfView items={filtered} onOpen={onOpen} />
     </div>
   );
 }
