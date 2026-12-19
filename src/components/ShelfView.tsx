@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import CoverImg from "./CoverImg";
-import { SHELVES, isCinema, shelfItems, shelfOf, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfOf, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
 import { TV_TYPES } from "@/lib/utils";
 
 const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
@@ -118,9 +118,10 @@ export default function ShelfView({ items, only = null, onOpen }: {
   const [together, setTogether] = useState(false);
   const [sorts, setSorts] = useState<Record<string, ShelfSort>>({});
   const all = useMemo(() => shelfItems(items), [items]);
+  const merged = useMemo(() => mergedShelfItems(items), [items]);
 
   const shelves = only == null ? SHELVES : only === "cinema" ? [{ key: "cinema", label: "🎟️ Kino" }] : SHELVES.filter((s) => s.key === only);
-  const on = (key: string) => all.filter((i) => key === "cinema" ? isCinema(i) : shelfOf(i) === key);
+  const on = (key: string) => key === "cinema" ? merged.filter(isCinema) : all.filter((i) => shelfOf(i) === key);
 
   if (shelves.every(({ key }) => on(key).length === 0)) {
     return <p className="text-sm text-gray-400 py-8 text-center">Nic nie stoi na półkach w tym okresie</p>;
@@ -135,8 +136,7 @@ export default function ShelfView({ items, only = null, onOpen }: {
         </label>
       )}
       {together && only == null ? (
-        // One shelf has no child shelf to split onto, so a title watched both ways stands once
-        <Shelf label="Wszystko" items={sortShelf(shelfItems(items.map((i) => ({ ...i, withChild: false }))), "date")} onOpen={onOpen} />
+        <Shelf label="Wszystko" items={sortShelf(merged, "date")} onOpen={onOpen} />
       ) : shelves.map(({ key, label }) => {
         const shelf = on(key);
         if (shelf.length === 0) return null;

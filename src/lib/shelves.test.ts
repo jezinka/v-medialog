@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inYear, isCinema, sessionYears, shelfItems, shelfOf, sortShelf, type ShelfItem } from "./shelves.ts";
+import { inYear, isCinema, mergedShelfItems, sessionYears, shelfItems, shelfOf, sortShelf, type ShelfItem } from "./shelves.ts";
 
 const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: number | null = null, mediaType = "book") =>
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
@@ -65,4 +65,13 @@ test("a film is a cinema one when any of its watches was in the cinema", () => {
     { ...s(3, 2, "2026-03-01", null, "movie"), cinema: 0 },
   ]);
   assert.deepEqual(items.map((i) => [i.mediaId, isCinema(i)]), [[1, true], [2, false]]);
+});
+
+test("a film seen in the cinema alone and with the child is one cinema spine once merged", () => {
+  const sessions = [
+    { ...s(1, 1, "2026-01-01", null, "movie"), cinema: 1, withChild: 1 },
+    { ...s(2, 1, "2026-02-01", null, "movie"), cinema: 1, withChild: 0 },
+  ];
+  assert.equal(shelfItems(sessions).filter(isCinema).length, 2);
+  assert.deepEqual(mergedShelfItems(sessions).filter(isCinema).map((i) => [i.mediaId, i.date]), [[1, "2026-01-01"]]);
 });

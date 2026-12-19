@@ -75,6 +75,9 @@ export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
   }));
 }
 
+/** Spines for a single shelf (all together, or the cinema): a title watched alone and with the child stands once. */
+export const mergedShelfItems = (sessions: ShelfSession[]) => shelfItems(sessions.map((s) => ({ ...s, withChild: false })));
+
 const pl = (a: string, b: string) => a.localeCompare(b, "pl", { sensitivity: "base" });
 // ponytail: last word of the first author ("Ursula K. Le Guin" sorts under "Guin"); store a sort name if that bites
 const surname = (author: string) => author.split(",")[0].trim().split(/\s+/).pop() ?? "";
