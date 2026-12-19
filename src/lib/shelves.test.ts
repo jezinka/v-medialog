@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inYear, isCinema, mergedShelfItems, sessionYears, shelfItems, shelfLetter, shelfOf, sortShelf, startsLetter, type ShelfItem } from "./shelves.ts";
+import { inYear, isCinema, mergedShelfItems, sessionYears, shelfItems, shelfLetter, shelfOf, sortShelf, startsLetter, universeShelves, type ShelfItem } from "./shelves.ts";
 
 const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: number | null = null, mediaType = "book") =>
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
 
 const item = (title: string, date: string, author: string | null = null, part: number | null = null): ShelfItem =>
-  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, discontinued: false, withChild: false, cinema: false, date });
+  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, discontinued: false, withChild: false, cinema: false, universeId: null, universeName: null, date });
 
 test("re-reads and re-watches are one item dated by the first, even as separate seasons; unknown types are left out", () => {
   const items = shelfItems([
@@ -91,4 +91,15 @@ test("a title in quotes sorts under its first letter, so letter tags run in orde
   assert.deepEqual(sorted.map((i) => shelfLetter(i, "title")), ["A", "I", "L", "L", "Z"]);
   assert.deepEqual(sorted.map((i, n) => startsLetter(shelfLetter(i, "title"), n ? shelfLetter(sorted[n - 1], "title") : null)),
     [true, true, true, false, true]);
+});
+
+test("a shelf per universe, by name, mixing kinds; titles outside a universe stay out", () => {
+  const items = shelfItems([
+    { ...s(1, 1, "2026-01-01", 1, "comic"), universeId: 7, universeName: "Berserk" },
+    { ...s(2, 2, "2026-02-01", 1, "anime"), universeId: 7, universeName: "Berserk" },
+    { ...s(3, 3, "2026-03-01", null, "movie"), universeId: 5, universeName: "Alien" },
+    s(4, 4, "2026-04-01"),
+  ]);
+  assert.deepEqual(universeShelves(items).map((u) => [u.name, u.items.map((i) => i.mediaType)]),
+    [["Alien", ["movie"]], ["Berserk", ["comic", "anime"]]]);
 });

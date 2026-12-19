@@ -15,6 +15,8 @@ export interface ShelfItem {
   withChild: boolean;
   /** Seen in the cinema at least once */
   cinema: boolean;
+  universeId: number | null;
+  universeName: string | null;
   /** First session of the season in the shown period, YYYY-MM-DD */
   date: string;
 }
@@ -48,6 +50,8 @@ interface ShelfSession {
   author: string | null; mediaType: string; coverUrl: string | null; startDate: string; discontinued?: boolean | null;
   withChild?: boolean | number | null;
   cinema?: boolean | number | null;
+  universeId?: number | null;
+  universeName?: string | null;
 }
 
 /** One item per numbered season or per title (and apart for sessions with the child), dated by its earliest session; parts are numbered when a title has several. */
@@ -70,6 +74,7 @@ export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
   return [...byKey].map(([key, s]) => ({
     key, mediaId: s.mediaId, title: s.title, author: s.author, mediaType: s.mediaType, coverUrl: s.coverUrl, discontinued: !!s.discontinued,
     withChild: !!s.withChild, cinema: cinema.has(key),
+    universeId: s.universeId ?? null, universeName: s.universeName ?? null,
     part: perMedia.get(s.mediaId)!.size > 1 ? s.seasonNumber : null,
     date: s.startDate,
   }));
@@ -121,4 +126,16 @@ export function sessionYears(sessions: { startDate: string; endDate: string | nu
     if (s.endDate) years.add(Number(s.endDate.slice(0, 4)));
   }
   return [...years].sort((a, b) => b - a);
+}
+
+/** One shelf per universe, by name, with every kind of title in it; titles outside a universe are left out. */
+export function universeShelves(items: ShelfItem[]): { id: number; name: string; items: ShelfItem[] }[] {
+  const byId = new Map<number, { id: number; name: string; items: ShelfItem[] }>();
+  for (const i of items) {
+    if (i.universeId == null) continue;
+    const shelf = byId.get(i.universeId) ?? { id: i.universeId, name: i.universeName ?? "", items: [] };
+    shelf.items.push(i);
+    byId.set(i.universeId, shelf);
+  }
+  return [...byId.values()].sort((a, b) => pl(a.name, b.name));
 }
