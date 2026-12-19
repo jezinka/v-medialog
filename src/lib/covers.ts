@@ -26,7 +26,7 @@ export async function downloadCover(url: string): Promise<string | null> {
   try {
     if (!existsSync(COVERS_DIR)) mkdirSync(COVERS_DIR, { recursive: true });
 
-    const ext = url.includes(".png") ? ".png" : url.includes(".webp") ? ".webp" : ".jpg";
+    const ext = url.includes(".png") ? ".png" : url.includes(".webp") ? ".webp" : url.includes(".avif") ? ".avif" : ".jpg";
     const filename = createHash("md5").update(url).digest("hex") + ext;
     const filepath = join(COVERS_DIR, filename);
 
