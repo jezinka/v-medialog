@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import CoverImg from "./CoverImg";
-import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfLetter, shelfOf, sortShelf, startsLetter, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { SHELVES, isCinema, mergedShelfItems, shelfItems, shelfLetter, shelfOf, sortShelf, startsLetter, universeShelves, type ShelfItem, type ShelfSort } from "@/lib/shelves";
 import { TV_TYPES } from "@/lib/utils";
 
 const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
@@ -138,34 +138,53 @@ export default function ShelfView({ items, only = null, onOpen }: {
   onOpen: (mediaId: number) => void;
 }) {
   const [together, setTogether] = useState(false);
+  const [byUniverse, setByUniverse] = useState(false);
   const [sorts, setSorts] = useState<Record<string, ShelfSort>>({});
   const all = useMemo(() => shelfItems(items), [items]);
   const merged = useMemo(() => mergedShelfItems(items), [items]);
 
-  const shelves = only == null ? SHELVES : only === "cinema" ? [{ key: "cinema", label: "🎟️ Kino" }] : SHELVES.filter((s) => s.key === only);
-  const on = (key: string) => key === "cinema" ? merged.filter(isCinema) : all.filter((i) => shelfOf(i) === key);
+  // Universe shelves take every kind (one spine per title, with or without the child); the rest stay on their kind's shelf
+  const showUniverses = byUniverse && !together && only == null;
+  const universes = showUniverses ? universeShelves(merged) : [];
+  const outside = (list: ShelfItem[]) => showUniverses ? list.filter((i) => i.universeId == null) : list;
+  const shelves = (only == null ? SHELVES : only === "cinema" ? [{ key: "cinema", label: "🎟️ Kino" }] : SHELVES.filter((s) => s.key === only))
+    .map(({ key, label }) => ({ key, label, items: outside(key === "cinema" ? merged.filter(isCinema) : all.filter((i) => shelfOf(i) === key)) }))
+    .filter((s) => s.items.length > 0);
 
-  if (shelves.every(({ key }) => on(key).length === 0)) {
+  // Same test as the render below: a tile filter overrides "together"
+  if (together && only == null ? merged.length === 0 : universes.length === 0 && shelves.length === 0) {
     return <p className="text-sm text-gray-400 py-8 text-center">Nic nie stoi na półkach w tym okresie</p>;
   }
+
+  const sorted = (key: string, label: string, list: ShelfItem[], fallback: ShelfSort) => {
+    const sort = sorts[key] ?? fallback;
+    return <Shelf key={key} label={label} items={sortShelf(list, sort)} sort={sort}
+      onSort={(s) => setSorts((p) => ({ ...p, [key]: s }))} onOpen={onOpen} />;
+  };
 
   return (
     <div className="space-y-4">
       {only == null && (
-        <label className="flex items-center gap-2 text-sm text-gray-700">
-          <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
-          Wszystko na jednej półce (wg daty)
-        </label>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
+            Wszystko na jednej półce (wg daty)
+          </label>
+          <label className="flex items-center gap-2 has-disabled:opacity-60">
+            <input type="checkbox" checked={byUniverse} disabled={together} onChange={(e) => setByUniverse(e.target.checked)} />
+            Uniwersa na osobnych półkach
+          </label>
+        </div>
       )}
       {together && only == null ? (
         <Shelf label="Wszystko" items={sortShelf(merged, "date")} onOpen={onOpen} />
-      ) : shelves.map(({ key, label }) => {
-        const shelf = on(key);
-        if (shelf.length === 0) return null;
-        const sort = sorts[key] ?? "title";
-        return <Shelf key={key} label={label} items={sortShelf(shelf, sort)} sort={sort}
-          onSort={(s) => setSorts((p) => ({ ...p, [key]: s }))} onOpen={onOpen} />;
-      })}
+      ) : (
+        <>
+          {/* A universe reads best in the order it was taken in */}
+          {universes.map((u) => sorted(`u${u.id}`, `🌌 ${u.name}`, u.items, "date"))}
+          {shelves.map(({ key, label, items }) => sorted(key, label, items, "title"))}
+        </>
+      )}
     </div>
   );
 }

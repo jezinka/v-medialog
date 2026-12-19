@@ -9,7 +9,7 @@ import { sessionToCalendarItem } from "@/lib/session-items";
 
 const toItem = (raw: unknown) => {
   const s = mapSession(raw);
-  return { ...sessionToCalendarItem(s), seasonId: s.seasonId, seasonNumber: s.seasonNumber };
+  return { ...sessionToCalendarItem(s), seasonId: s.seasonId, seasonNumber: s.seasonNumber, universeId: s.universeId, universeName: s.universeName };
 };
 
 export default function StatsPage() {
