@@ -86,7 +86,7 @@ function Spine({ item, letter, onOpen }: { item: ShelfItem; letter: string | nul
         style={{ ...spineStyle(item), writingMode: "vertical-rl" }}
         className="flex items-center justify-between gap-1 overflow-hidden px-0.5 py-2 text-[10px] leading-none shadow-[inset_-2px_0_3px_rgba(0,0,0,.25)] hover:-translate-y-1 transition-transform"
       >
-        <span className={`font-semibold truncate ${item.discontinued ? "line-through" : ""}`}>{title}</span>
+        <span className="font-semibold truncate">{title}</span>
         {item.author && <span className="font-normal truncate shrink-[2]">{item.author}</span>}
       </button>
     </div>
