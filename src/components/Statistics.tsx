@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import ShelfView from "@/components/ShelfView";
-import { SHELVES, inYear, sessionYears, shelfItems } from "@/lib/shelves";
+import { SHELVES, inYear, sessionYears, shelfItems, shelfOf } from "@/lib/shelves";
 import { MOVIE_TYPES } from "@/lib/utils";
 
 interface MediaItem {
@@ -18,6 +18,7 @@ interface MediaItem {
   startDate: string;
   endDate: string | null;
   cinema?: boolean | number | null;
+  withChild?: boolean | number | null;
 }
 
 const pill = (on: boolean) =>
@@ -35,8 +36,8 @@ export default function Statistics({ items, onOpen }: { items: MediaItem[]; onOp
   const filtered = useMemo(() => year == null ? items : items.filter((i) => inYear(i, year)), [items, year]);
   // Counted from the same spines the shelves show, so a tile always matches its shelf
   const spines = useMemo(() => shelfItems(filtered), [filtered]);
-  const counters = SHELVES.map(({ key, label, types }) => ({
-    label, count: spines.filter((i) => types.includes(i.mediaType)).length, always: ["book", "movie", "series"].includes(key),
+  const counters = SHELVES.map(({ key, label }) => ({
+    label, count: spines.filter((i) => shelfOf(i) === key).length, always: ["book", "movie", "series"].includes(key),
   }));
   // Titles seen in the cinema at least once in the period
   const cinema = new Set(filtered.filter((i) => MOVIE_TYPES.includes(i.mediaType) && i.cinema).map((i) => i.mediaId)).size;

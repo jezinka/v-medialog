@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import CoverImg from "./CoverImg";
-import { SHELVES, shelfItems, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
+import { SHELVES, shelfItems, shelfOf, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
 import { TV_TYPES } from "@/lib/utils";
 
 const SORTS: [ShelfSort, string][] = [["date", "Data"], ["title", "Tytuł"], ["author", "Autor"]];
@@ -127,8 +127,8 @@ export default function ShelfView({ items, onOpen }: {
       </label>
       {together ? (
         <Shelf label="Wszystko" items={sortShelf(all, "date")} onOpen={onOpen} />
-      ) : SHELVES.map(({ key, label, types }) => {
-        const shelf = all.filter((i) => types.includes(i.mediaType));
+      ) : SHELVES.map(({ key, label }) => {
+        const shelf = all.filter((i) => shelfOf(i) === key);
         if (shelf.length === 0) return null;
         const sort = sorts[key] ?? "title";
         return <Shelf key={key} label={label} items={sortShelf(shelf, sort)} sort={sort}
