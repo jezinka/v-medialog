@@ -10,6 +10,7 @@ export interface ShelfItem {
   author: string | null;
   mediaType: string;
   coverUrl: string | null;
+  discontinued: boolean;
   /** First session of the season in the shown period, YYYY-MM-DD */
   date: string;
 }
@@ -32,7 +33,7 @@ export const SHELF_TYPES = SHELVES.flatMap((s) => s.types);
 
 interface ShelfSession {
   seasonId: number; seasonNumber: number | null; mediaId: number; title: string;
-  author: string | null; mediaType: string; coverUrl: string | null; startDate: string;
+  author: string | null; mediaType: string; coverUrl: string | null; startDate: string; discontinued?: boolean | null;
 }
 
 /** One item per numbered season or per title, dated by its earliest session; parts are numbered when a title has several. */
@@ -49,7 +50,7 @@ export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
   const perMedia = new Map<number, number>();
   for (const s of byKey.values()) perMedia.set(s.mediaId, (perMedia.get(s.mediaId) ?? 0) + 1);
   return [...byKey].map(([key, s]) => ({
-    key, mediaId: s.mediaId, title: s.title, author: s.author, mediaType: s.mediaType, coverUrl: s.coverUrl,
+    key, mediaId: s.mediaId, title: s.title, author: s.author, mediaType: s.mediaType, coverUrl: s.coverUrl, discontinued: !!s.discontinued,
     part: perMedia.get(s.mediaId)! > 1 ? s.seasonNumber : null,
     date: s.startDate,
   }));

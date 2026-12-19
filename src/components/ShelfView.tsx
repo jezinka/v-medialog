@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import CoverImg from "./CoverImg";
 import { SHELVES, shelfItems, sortShelf, type ShelfItem, type ShelfSort } from "@/lib/shelves";
 import { TV_TYPES } from "@/lib/utils";
@@ -50,9 +50,16 @@ function spineStyle(item: ShelfItem): CSSProperties {
 
 function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) => void }) {
   const title = item.part == null ? item.title : `${item.title} ${TV_TYPES.includes(item.mediaType) ? "S" : ""}${item.part}`;
-  const label = item.author ? `${title} — ${item.author}` : title;
+  const label = (item.author ? `${title} — ${item.author}` : title) + (item.discontinued ? " (porzucone)" : "");
   // Rendered only on hover or focus: a hidden <img> still downloads, and a full shelf has hundreds
   const [showCover, setShowCover] = useState(false);
+  // Escape hides it without moving the pointer (WCAG 1.4.13)
+  useEffect(() => {
+    if (!showCover) return;
+    const hide = (e: KeyboardEvent) => { if (e.key === "Escape") setShowCover(false); };
+    window.addEventListener("keydown", hide);
+    return () => window.removeEventListener("keydown", hide);
+  }, [showCover]);
   return (
     <div
       className="relative flex items-end shrink-0" style={{ height: ROW_PX + PLANK_PX, paddingBottom: PLANK_PX }}
@@ -71,7 +78,7 @@ function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) =>
         style={{ ...spineStyle(item), writingMode: "vertical-rl" }}
         className="flex items-center justify-between gap-1 overflow-hidden px-0.5 py-2 text-[10px] leading-none shadow-[inset_-2px_0_3px_rgba(0,0,0,.25)] hover:-translate-y-1 transition-transform"
       >
-        <span className="font-semibold truncate">{title}</span>
+        <span className={`font-semibold truncate ${item.discontinued ? "line-through" : ""}`}>{title}</span>
         {item.author && <span className="font-normal truncate shrink-[2]">{item.author}</span>}
       </button>
     </div>

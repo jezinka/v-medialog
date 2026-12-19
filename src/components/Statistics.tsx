@@ -14,6 +14,7 @@ interface MediaItem {
   author: string | null;
   mediaType: string;
   coverUrl: string | null;
+  discontinued: boolean | null;
   startDate: string;
   endDate: string | null;
   cinema?: boolean | number | null;
@@ -45,7 +46,9 @@ export default function Statistics({ items, onOpen }: { items: MediaItem[]; onOp
   const years = useMemo(() => sessionYears(items), [items]);
   const thisYear = new Date().getFullYear();
   // Open on the current year when it has anything logged
-  const [year, setYear] = useState<number | null>(years.includes(thisYear) ? thisYear : null);
+  const [picked, setPicked] = useState<number | null>(years.includes(thisYear) ? thisYear : null);
+  // A refetch can leave the picked year without sessions: fall back to everything
+  const year = picked != null && years.includes(picked) ? picked : null;
 
   const filtered = useMemo(() => year == null ? items : items.filter((i) => inYear(i, year)), [items, year]);
   const grouped = useMemo(() => groupByTitle(filtered), [filtered]);
@@ -67,9 +70,9 @@ export default function Statistics({ items, onOpen }: { items: MediaItem[]; onOp
       <div className="bg-white rounded-2xl shadow border border-gray-100 p-4">
         <div className="flex flex-wrap items-center gap-2 mb-4" role="group" aria-label="Okres">
           <h3 className="text-lg font-semibold text-gray-900 mr-2">Statystyki</h3>
-          <button onClick={() => setYear(null)} aria-pressed={year == null} className={pill(year == null)}>Wszystko</button>
+          <button onClick={() => setPicked(null)} aria-pressed={year == null} className={pill(year == null)}>Wszystko</button>
           {years.map((y) => (
-            <button key={y} onClick={() => setYear(y)} aria-pressed={year === y} className={pill(year === y)}>{y}</button>
+            <button key={y} onClick={() => setPicked(y)} aria-pressed={year === y} className={pill(year === y)}>{y}</button>
           ))}
         </div>
         <div className="flex flex-wrap gap-2">

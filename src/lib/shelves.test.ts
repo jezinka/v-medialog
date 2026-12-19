@@ -6,7 +6,7 @@ const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: n
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
 
 const item = (title: string, date: string, author: string | null = null, part: number | null = null): ShelfItem =>
-  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, date });
+  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, discontinued: false, date });
 
 test("re-reads and re-watches are one item dated by the first, even as separate seasons; unknown types are left out", () => {
   const items = shelfItems([
