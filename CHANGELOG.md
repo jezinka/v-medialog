@@ -6,6 +6,7 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- Tytuły zaczynające się symbolem (np. „÷”, „+”) dostają na półce literkę „#” razem z cyframi, zamiast litery z dalszej części tytułu.
 - Okładki można wgrywać i pobierać w formacie AVIF.
 
 ## 2026-12-19

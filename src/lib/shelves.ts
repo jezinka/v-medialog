@@ -88,12 +88,13 @@ const pl = (a: string, b: string) => a.localeCompare(b, "pl", { sensitivity: "ba
 // ponytail: last word of the first author ("Ursula K. Le Guin" sorts under "Guin"); store a sort name if that bites
 const surname = (author: string) => author.split(",")[0].trim().split(/\s+/).pop() ?? "";
 
-/** The index letter a spine files under: the title's, or the author's surname's; digits file under "#". None when sorted by date or without an author. */
+/** The index letter a spine files under: the title's, or the author's surname's; digits and symbols („÷”, „+”) file under "#", as they sort before letters. None when sorted by date or without an author. */
 export function shelfLetter(item: ShelfItem, by: ShelfSort): string | null {
   const text = by === "title" ? item.title : by === "author" && item.author ? surname(item.author) : null;
-  const c = text?.match(/[\p{L}\p{N}]/u)?.[0];
+  // First character that is not punctuation, space or invisible (zero-width, soft hyphen): those the sort ignores, symbols it does not
+  const c = text?.match(/[^\p{P}\s\p{Cf}]/u)?.[0];
   if (!c) return null;
-  return /\p{N}/u.test(c) ? "#" : c.toLocaleUpperCase("pl");
+  return /\p{L}/u.test(c) ? c.toLocaleUpperCase("pl") : "#";
 }
 
 /** Where a new letter starts, so a letter tag shows once per run ("É" files with "E", as the sort does). */
