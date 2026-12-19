@@ -1,4 +1,4 @@
-import { MOVIE_TYPES, TV_TYPES } from "./utils.ts";
+import { MOVIE_TYPES } from "./utils.ts";
 
 export interface ShelfItem {
   /** One spine per numbered season (a comic volume, a series season); re-reads and re-watches, which add unnumbered seasons, share one */
@@ -20,7 +20,11 @@ export const SHELVES = [
   { key: "book", label: "📚 Książki", types: ["book"] },
   { key: "comic", label: "📖 Komiksy", types: ["comic"] },
   { key: "movie", label: "🎬 Filmy", types: MOVIE_TYPES },
-  { key: "series", label: "📺 Seriale", types: TV_TYPES },
+  { key: "series", label: "📺 Seriale", types: ["series"] },
+  { key: "anime", label: "🎌 Anime", types: ["anime"] },
+  { key: "play", label: "🎭 Sztuki teatralne", types: ["play"] },
+  { key: "game", label: "🎮 Gry", types: ["game"] },
+  { key: "podcast", label: "🎙️ Podcasty", types: ["podcast"] },
   { key: "record", label: "🎵 Płyty", types: ["record"] },
 ];
 
@@ -67,4 +71,18 @@ function compare(a: ShelfItem, b: ShelfItem, by: ShelfSort): number {
     return pl(surname(a.author ?? ""), surname(b.author ?? "")) || pl(a.author ?? "", b.author ?? "") || pl(a.title, b.title);
   }
   return pl(a.title, b.title);
+}
+
+/** A session belongs to the years it starts and ends in, as on the log. */
+export const inYear = (s: { startDate: string; endDate: string | null }, year: number) =>
+  s.startDate.startsWith(String(year)) || !!s.endDate?.startsWith(String(year));
+
+/** Years that have sessions, newest first. */
+export function sessionYears(sessions: { startDate: string; endDate: string | null }[]): number[] {
+  const years = new Set<number>();
+  for (const s of sessions) {
+    years.add(Number(s.startDate.slice(0, 4)));
+    if (s.endDate) years.add(Number(s.endDate.slice(0, 4)));
+  }
+  return [...years].sort((a, b) => b - a);
 }

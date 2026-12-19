@@ -6,6 +6,7 @@ import { removeRedundantPlaceholders } from "@/db/placeholders";
  * GET /api/sessions?year=2025
  * GET /api/sessions?season_id=3
  * GET /api/sessions?media_id=7   (sessions across all seasons of a medium)
+ * GET /api/sessions?all=1        (every logged session, without the want-to-watch list)
  * POST /api/sessions { season_id, start_date, end_date?, cinema?, with_child? }
  */
 export async function GET(request: NextRequest) {
@@ -40,6 +41,8 @@ export async function GET(request: NextRequest) {
       query += ` AND (substr(se.start_date,1,4) = ? OR substr(se.end_date,1,4) = ?)`;
       query += ` AND s.want_to_watch = 0`;
       args.push(year, year);
+    } else if (searchParams.has("all")) {
+      query += ` AND s.want_to_watch = 0`;
     }
 
     query += ` ORDER BY se.start_date DESC, se.id DESC`;

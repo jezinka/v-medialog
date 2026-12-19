@@ -24,6 +24,16 @@ function spineStyle(item: ShelfItem): CSSProperties {
       return { width: 24 + (h % 17), height: 150 + (h >>> 4) % 50, background: `hsl(${hue} 40% 30%)`, color: "#fff", borderRadius: 2 };
     case "comic":
       return { width: 13 + (h % 7), height: 180 + (h >>> 4) % 20, background: `hsl(${hue} 80% 70%)`, color: "#111", borderRadius: 1 };
+    case "game": // Console game case: the same red plastic for every title
+      return { width: 15, height: 165, background: "hsl(0 75% 38%)", color: "#fff", borderRadius: 2 };
+    case "play": // Theatre programme: a thin paper booklet
+      return { width: 12, height: 150, background: `hsl(${hue} 30% 85%)`, color: "#111", borderRadius: 1 };
+    case "podcast": // Cassette case
+      return {
+        width: 15, height: 105, color: "#111", borderRadius: 1,
+        background: `linear-gradient(to right, rgba(255,255,255,.6), rgba(255,255,255,.2) 40%, rgba(255,255,255,.5)), hsl(${hue} 45% 70%)`,
+        border: "1px solid #9ca3af",
+      };
     case "record": // CD jewel case: clear plastic over a printed inlay
       return {
         width: 17, height: 125, color: "#111", borderRadius: 1,
@@ -41,11 +51,16 @@ function spineStyle(item: ShelfItem): CSSProperties {
 function Spine({ item, onOpen }: { item: ShelfItem; onOpen: (mediaId: number) => void }) {
   const title = item.part == null ? item.title : `${item.title} ${TV_TYPES.includes(item.mediaType) ? "S" : ""}${item.part}`;
   const label = item.author ? `${title} — ${item.author}` : title;
+  // Rendered only on hover or focus: a hidden <img> still downloads, and a full shelf has hundreds
+  const [showCover, setShowCover] = useState(false);
   return (
-    <div className="group relative flex items-end shrink-0" style={{ height: ROW_PX + PLANK_PX, paddingBottom: PLANK_PX }}>
-      {item.coverUrl && (
-        // Hidden until hover or focus, so the image only loads when asked for
-        <div className="hidden group-hover:block group-focus-within:block absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-1 pointer-events-none">
+    <div
+      className="relative flex items-end shrink-0" style={{ height: ROW_PX + PLANK_PX, paddingBottom: PLANK_PX }}
+      onMouseEnter={() => setShowCover(true)} onMouseLeave={() => setShowCover(false)}
+      onFocus={() => setShowCover(true)} onBlur={() => setShowCover(false)}
+    >
+      {showCover && item.coverUrl && (
+        <div className="absolute z-20 bottom-full left-1/2 -translate-x-1/2 mb-1 pointer-events-none">
           <CoverImg src={item.coverUrl} alt="" width={112} height={168} className="w-28 h-auto max-w-none rounded shadow-lg border border-gray-200" />
         </div>
       )}
@@ -86,7 +101,7 @@ function Shelf({ label, items, sort, onSort, onOpen }: {
   );
 }
 
-/** The year's books, comics, films, series and records as spines on shelves, one shelf per kind or all together by date. */
+/** Logged titles as spines on shelves, one shelf per kind or all together by date. */
 export default function ShelfView({ items, onOpen }: {
   items: Parameters<typeof shelfItems>[0];
   onOpen: (mediaId: number) => void;
@@ -95,7 +110,7 @@ export default function ShelfView({ items, onOpen }: {
   const [sorts, setSorts] = useState<Record<string, ShelfSort>>({});
   const all = useMemo(() => shelfItems(items), [items]);
 
-  if (all.length === 0) return <p className="text-sm text-gray-400 py-8 text-center">Nic jeszcze nie stoi na półkach w tym roku</p>;
+  if (all.length === 0) return <p className="text-sm text-gray-400 py-8 text-center">Nic nie stoi na półkach w tym okresie</p>;
 
   return (
     <div className="space-y-4">

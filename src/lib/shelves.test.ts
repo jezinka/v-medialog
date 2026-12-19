@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shelfItems, sortShelf, type ShelfItem } from "./shelves.ts";
+import { inYear, sessionYears, shelfItems, sortShelf, type ShelfItem } from "./shelves.ts";
 
 const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: number | null = null, mediaType = "book") =>
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
@@ -8,11 +8,11 @@ const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: n
 const item = (title: string, date: string, author: string | null = null, part: number | null = null): ShelfItem =>
   ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, date });
 
-test("re-reads and re-watches are one item dated by the first, even as separate seasons; other types are left out", () => {
+test("re-reads and re-watches are one item dated by the first, even as separate seasons; unknown types are left out", () => {
   const items = shelfItems([
     s(10, 1, "2026-05-01"), s(11, 1, "2026-02-01"),
     s(20, 2, "2026-03-01", 1, "movie"), s(21, 2, "2026-04-01", 2, "movie"),
-    s(30, 3, "2026-01-01", null, "game"),
+    s(30, 3, "2026-01-01", null, "unknown"),
   ]);
   assert.deepEqual(items.map((i) => [i.mediaId, i.date, i.part]), [[1, "2026-02-01", null], [2, "2026-03-01", null]]);
 });
@@ -34,4 +34,10 @@ test("sorting by title, author (missing last) and date; volumes of a title in or
   assert.deepEqual(sortShelf(items, "date").map((i) => i.title), ["Ala", "Łąka", "Żółw"]);
   const vols = [item("Berserk", "2026-01-01", null, 3), item("Berserk", "2026-01-01", null, 1), item("Berserk", "2026-01-01", null, 2)];
   assert.deepEqual(sortShelf(vols, "title").map((i) => i.part), [1, 2, 3]);
+});
+
+test("years with sessions, newest first; a session spanning New Year counts in both", () => {
+  const sessions = [{ startDate: "2024-12-30", endDate: "2025-01-02" }, { startDate: "2026-03-01", endDate: null }];
+  assert.deepEqual(sessionYears(sessions), [2026, 2025, 2024]);
+  assert.deepEqual([2024, 2025, 2026].map((y) => inYear(sessions[0], y)), [true, true, false]);
 });

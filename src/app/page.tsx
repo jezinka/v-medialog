@@ -3,8 +3,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Calendar from "@/components/Calendar";
-import GanttView from "@/components/GanttView";
-import ShelfView from "@/components/ShelfView";
 import AddMediaModal from "@/components/AddMediaModal";
 import Modal from "@/components/Modal";
 import PageContainer from "@/components/PageContainer";
@@ -27,16 +25,6 @@ function LogContent() {
   const searchParams = useSearchParams();
   const yearParam = searchParams.get("year");
   const year = yearParam ? parseInt(yearParam) : new Date().getFullYear();
-  // The timeline is the default; the calendar is for entering sessions
-  const viewParam = searchParams.get("view");
-  const view = viewParam === "calendar" || viewParam === "shelves" ? viewParam : "gantt";
-
-  const setView = (view: "calendar" | "gantt" | "shelves") => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (view !== "gantt") params.set("view", view); else params.delete("view");
-    router.replace(`?${params}`);
-  };
-
   const [items, setItems] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [pickerState, setPickerState] = useState<{ day: string; itemIds: number[] } | null>(null);
@@ -129,32 +117,12 @@ function LogContent() {
           <div className="spinner" />
         </div>
       ) : (
-        <>
-          <div className="flex gap-1" role="group" aria-label="Widok dziennika">
-            {([["gantt", "📊 Oś czasu"], ["calendar", "📅 Kalendarz"], ["shelves", "📚 Półki"]] as const).map(([v, label]) => (
-              <button
-                key={v}
-                onClick={() => setView(v)}
-                aria-pressed={view === v}
-                className="px-3 py-1.5 rounded-lg text-sm border border-gray-200 aria-pressed:bg-gray-900 aria-pressed:text-white aria-pressed:border-gray-900 hover:bg-gray-50 aria-pressed:hover:bg-gray-900"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {view === "gantt" ? (
-            <GanttView year={year} items={logItems} onOpen={openMedia} />
-          ) : view === "shelves" ? (
-            <ShelfView items={items.map((s) => ({ ...sessionToCalendarItem(s), seasonId: s.seasonId, seasonNumber: s.seasonNumber }))} onOpen={openMedia} />
-          ) : (
-            <Calendar
-              year={year}
-              items={logItems}
-              hint="Kliknij dzień albo przeciągnij po kilku, żeby dodać sesję"
-              onDayClick={handleDayClick}
-            />
-          )}
-        </>
+        <Calendar
+          year={year}
+          items={logItems}
+          hint="Kliknij dzień albo przeciągnij po kilku, żeby dodać sesję"
+          onDayClick={handleDayClick}
+        />
       )}
 
       {pickerState && (
