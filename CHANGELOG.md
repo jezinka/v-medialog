@@ -6,6 +6,7 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- Kliknięcie ikonki domu (logo MediaLog) w nagłówku przenosi na stronę główną.
 - Tytuły zaczynające się symbolem (np. „÷”, „+”) dostają na półce literkę „#” razem z cyframi, zamiast litery z dalszej części tytułu.
 - Okładki można wgrywać i pobierać w formacie AVIF.
 
