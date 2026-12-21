@@ -139,7 +139,7 @@ export default function NavHeader() {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           {/* Logo + title */}
-          <Link href="/" className="flex items-center gap-2.5" title="Strona główna">
+          <Link href="/" className="flex items-center gap-2.5" title="Strona główna" aria-label="Strona główna">
             <div className="w-9 h-9 relative shrink-0">
               <Image src="/icons/icons8-home-144.png" alt="MediaLog" fill className="object-contain" sizes="36px" />
             </div>

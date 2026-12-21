@@ -1,6 +1,25 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "medialog-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5000 }
+    {
+      "name": "medialog-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5000
+    },
+    {
+      "name": "medialog-dev-5001",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "--port",
+        "5001"
+      ],
+      "port": 5001
+    }
   ]
 }
