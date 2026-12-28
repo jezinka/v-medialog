@@ -6,6 +6,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+- Podcast może mieć link do kanału na YouTube: widać go pod tytułem, a zmienia się go w oknie edycji.
+
 ## 2026-12-28
 
 - Na półce w statystykach podcast stoi raz, a nie osobno za każdy rok. Obok tytułu jest przedział lat słuchania, np. „2020–2026”.

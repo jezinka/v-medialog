@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
 import { linkAuthor, updateAuthorRole } from "@/db/link-author";
+import { isYoutubeUrl } from "@/lib/youtube";
 import { parseTagsInput, setMediaTags, getMediaTags } from "@/lib/tags";
-import { notFound, parseRouteId, serverError } from "@/lib/api-helpers";
+import { badRequest, notFound, parseRouteId, serverError } from "@/lib/api-helpers";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -32,8 +33,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       title, original_title, author, media_type, universe_id,
       cover_url, tmdb_id, ol_key, description, genres, vote_average,
       runtime, release_year, external_synced_at,
-      tags: tagsInput, notes, discontinued,
+      tags: tagsInput, notes, discontinued, youtube_url,
     } = body;
+    if (youtube_url != null && !isYoutubeUrl(youtube_url)) return badRequest("youtube_url must be a https youtube.com link");
 
     // Build dynamic SET clause — only update fields explicitly provided in body
     const fields: string[] = ["updated_at=datetime('now')"];
@@ -48,6 +50,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       ["cover_url", cover_url],
       ["tmdb_id", tmdb_id],
       ["ol_key", ol_key],
+      ["youtube_url", youtube_url],
       ["description", description],
       ["genres", genres],
       ["vote_average", vote_average],

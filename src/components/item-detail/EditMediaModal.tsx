@@ -5,6 +5,7 @@ import CoverUrlField from "../CoverUrlField";
 import { toast } from "../Toast";
 import LcFill from "../add-media/LcFill";
 import { BOOK_TYPES, SCREEN_TYPES, MEDIA_TYPE_LABELS } from "@/lib/utils";
+import { isYoutubeUrl } from "@/lib/youtube";
 import type { MediaData } from "./types";
 
 export default function EditMediaModal({ media, onClose, onSaved }: {
@@ -22,12 +23,18 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
     discontinued: !!(media.discontinued),
     tmdb_id: media.tmdb_id != null ? String(media.tmdb_id) : "",
     ol_key: media.ol_key ?? "",
+    youtube_url: media.youtube_url ?? "",
     media_type: media.media_type,
   });
   const [mediaEditSaving, setMediaEditSaving] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
   const handleSave = async () => {
+    const youtube_url = mediaEditForm.youtube_url.trim() || null;
+    if (youtube_url && !isYoutubeUrl(youtube_url)) {
+      toast("Link do kanału musi zaczynać się od https://www.youtube.com/", "error");
+      return;
+    }
     setMediaEditSaving(true);
     try {
       const res = await fetch(`/api/media/${media.id}`, {
@@ -44,6 +51,7 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
           discontinued: mediaEditForm.discontinued,
           tmdb_id: mediaEditForm.tmdb_id ? parseInt(mediaEditForm.tmdb_id) : null,
           ol_key: mediaEditForm.ol_key || null,
+          youtube_url,
         }),
       });
       if (!res.ok) throw new Error();
@@ -164,6 +172,21 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
               value={mediaEditForm.tmdb_id}
               onChange={(e) => setMediaEditForm((f) => ({ ...f, tmdb_id: e.target.value }))}
               placeholder="np. 1399"
+              className="input w-full px-3 py-1.5 text-sm"
+            />
+          </div>
+        )}
+        {media.media_type === "podcast" && (
+          <div>
+            <label className="label" htmlFor="youtube-url">
+              Kanał na YouTube <span className="text-gray-400 font-normal">(opcjonalnie)</span>
+            </label>
+            <input
+              id="youtube-url"
+              type="url"
+              value={mediaEditForm.youtube_url}
+              onChange={(e) => setMediaEditForm((f) => ({ ...f, youtube_url: e.target.value }))}
+              placeholder="https://www.youtube.com/@kanal"
               className="input w-full px-3 py-1.5 text-sm"
             />
           </div>
