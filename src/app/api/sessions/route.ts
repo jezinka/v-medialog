@@ -7,7 +7,7 @@ import { removeRedundantPlaceholders } from "@/db/placeholders";
  * GET /api/sessions?season_id=3
  * GET /api/sessions?media_id=7   (sessions across all seasons of a medium)
  * GET /api/sessions?all=1        (every logged session, without the want-to-watch list)
- * POST /api/sessions { season_id, start_date, end_date?, cinema?, with_child? }
+ * POST /api/sessions { season_id, start_date, end_date?, cinema?, with_child?, episode_title? }
  */
 export async function GET(request: NextRequest) {
   try {
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { season_id, start_date, end_date, cinema, with_child } = await request.json();
+    const { season_id, start_date, end_date, cinema, with_child, episode_title } = await request.json();
     if (!season_id || !start_date) {
       return NextResponse.json({ error: "season_id and start_date are required" }, { status: 400 });
     }
@@ -71,8 +71,8 @@ export async function POST(request: NextRequest) {
 
     const r = sqlite.transaction(() => {
       const res = sqlite.prepare(
-        `INSERT INTO sessions (season_id, start_date, end_date, cinema, with_child) VALUES (?, ?, ?, ?, ?)`
-      ).run(Number(season_id), start_date, end_date ?? null, cinema ? 1 : 0, with_child ? 1 : 0);
+        `INSERT INTO sessions (season_id, start_date, end_date, cinema, with_child, episode_title) VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(Number(season_id), start_date, end_date ?? null, cinema ? 1 : 0, with_child ? 1 : 0, episode_title?.trim() || null);
       // A real session replaces the "sometime in YYYY" placeholder of its year
       removeRedundantPlaceholders(sqlite, Number(season_id));
       // If a real session exists, the season is no longer just "want to watch"
@@ -93,6 +93,7 @@ export async function POST(request: NextRequest) {
       end_date: created.end_date ?? null,
       cinema: Number(created.cinema),
       with_child: Number(created.with_child),
+      episode_title: created.episode_title ?? null,
       created_at: created.created_at ?? null,
     }, { status: 201 });
   } catch (error) {

@@ -17,7 +17,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const id = await parseRouteId(params);
-    const { start_date, end_date, cinema, with_child, season_id } = await request.json();
+    const { start_date, end_date, cinema, with_child, season_id, episode_title } = await request.json();
     if (!start_date) return badRequest("start_date is required");
     if (end_date && end_date < start_date) {
       return badRequest("Data końca nie może być wcześniej niż data początku");
@@ -36,6 +36,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (season_id !== undefined) {
       fields.push("season_id=?");
       values.push(season_id);
+    }
+    if (episode_title !== undefined) {
+      fields.push("episode_title=?");
+      values.push(episode_title?.trim() || null);
     }
     values.push(id);
 

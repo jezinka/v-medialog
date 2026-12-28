@@ -6,20 +6,23 @@ import { formatDate, CALENDAR_TYPES, hasSeasonNumbers } from "@/lib/utils";
 import { partNo, seasonLabel } from "@/lib/part-number";
 import { SEASON_COLORS } from "@/lib/calendar-days";
 import { partLabels } from "./part-labels";
-import type { MediaData, SeasonRow } from "./types";
+import EditSessionModal from "./EditSessionModal";
+import type { MediaData, SeasonRow, SessionApiRow } from "./types";
 
 /**
  * Seasons / parts as a cover grid (or one action row for a single unnumbered movie or book),
- * with per-part actions and a form for a new part.
+ * with per-part actions, the episodes of a selected podcast season and a form for a new part.
  */
-export default function SeasonsSection({ media, seasons, onEditSeason, onChanged, onWantToWatchChanged }: {
+export default function SeasonsSection({ media, seasons, sessions, onEditSeason, onChanged, onWantToWatchChanged }: {
   media: MediaData;
   seasons: SeasonRow[];
+  sessions: SessionApiRow[];
   onEditSeason: (season: SeasonRow) => void;
   onChanged: () => Promise<void>;
   onWantToWatchChanged: () => Promise<void>;
 }) {
   const { isBook, hasSpecials, partLabel, partsLabel, newPartLabel } = partLabels(media.media_type);
+  const [editingSession, setEditingSession] = useState<SessionApiRow | null>(null);
   const [showAddSeason, setShowAddSeason] = useState(false);
   const [selectedPartId, setSelectedPartId] = useState<number | null>(null);
   const [addSeasonForm, setAddSeasonForm] = useState({ season_number: "", title: "" });
@@ -244,6 +247,9 @@ export default function SeasonsSection({ media, seasons, onEditSeason, onChanged
             const sel = seasons.find((s) => s.id === selectedPartId);
             if (!sel) return null;
             const idx = seasons.indexOf(sel);
+            const episodes = media.media_type === "podcast"
+              ? sessions.filter((s) => s.season_id === sel.id).sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id)
+              : [];
             return (
               <div className="mt-3 flex flex-wrap items-center gap-3 p-3 rounded-lg bg-gray-50 border border-gray-100">
                 <div className="flex-1 min-w-0">
@@ -256,10 +262,38 @@ export default function SeasonsSection({ media, seasons, onEditSeason, onChanged
                   )}
                 </div>
                 {seasonControls(sel)}
+                {episodes.length > 0 && (
+                  <ul className="w-full max-h-80 overflow-y-auto">
+                    {episodes.map((e) => (
+                      <li key={e.id}>
+                        <button
+                          onClick={() => setEditingSession(e)}
+                          title={e.episode_title ?? undefined}
+                          className="w-full flex gap-2 text-left text-xs px-2 py-1 rounded text-gray-700 hover:bg-gray-200"
+                        >
+                          <span className="shrink-0 tabular-nums text-gray-400">{formatDate(e.start_date)}</span>
+                          <span className="truncate">{e.episode_title ?? "bez tytułu"}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             );
           })()}
         </>
+      )}
+
+      {editingSession && (
+        <EditSessionModal
+          session={editingSession}
+          seasons={seasons}
+          mediaType={media.media_type}
+          partLabel={partLabel}
+          hasSpecials={hasSpecials}
+          onClose={() => setEditingSession(null)}
+          onSaved={onChanged}
+        />
       )}
 
       {/* Add season */}

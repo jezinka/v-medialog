@@ -12,6 +12,7 @@ interface SessionRecord {
  * POST /api/seasons/[id]/merge-sessions
  * Merges consecutive/overlapping sessions within a season into single sessions.
  * Two sessions are merged if end_date+1 >= next start_date (i.e., consecutive or overlapping).
+ * Sessions with an episode title stay apart: merging would lose the title.
  * Returns { merged: number } — number of sessions removed by merging.
  */
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -21,7 +22,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
     const doMerge = sqlite.transaction(() => {
       const sessions = sqlite.prepare(
-        `SELECT id, start_date, end_date, cinema FROM sessions WHERE season_id=? ORDER BY start_date ASC, id ASC`
+        `SELECT id, start_date, end_date, cinema FROM sessions WHERE season_id=? AND episode_title IS NULL ORDER BY start_date ASC, id ASC`
       ).all(seasonId) as SessionRecord[];
 
       if (sessions.length === 0) return 0;

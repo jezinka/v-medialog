@@ -22,6 +22,7 @@ export default function EditSessionModal({
   const [editCinema, setEditCinema] = useState(Boolean(session.cinema));
   const [editWithChild, setEditWithChild] = useState(Boolean(session.with_child));
   const [editSeasonId, setEditSeasonId] = useState(String(session.season_id));
+  const [editTitle, setEditTitle] = useState(session.episode_title ?? "");
   const [editEpisodeCount, setEditEpisodeCount] = useState("");
   const [editSaving, setEditSaving] = useState(false);
 
@@ -41,6 +42,7 @@ export default function EditSessionModal({
           cinema: editCinema,
           with_child: editWithChild,
           season_id: parseInt(editSeasonId),
+          episode_title: editTitle,
         }),
       });
       if (!res.ok) throw new Error();
@@ -71,6 +73,17 @@ export default function EditSessionModal({
     <Modal onClose={onClose} label="Edytuj sesję" className="rounded-xl shadow-xl p-5 max-w-sm w-full space-y-4">
         <h3 className="text-sm font-semibold text-gray-900">Edytuj sesję</h3>
         <div className="space-y-3">
+          {mediaType === "podcast" && (
+            <label className="block">
+              <span className="label">Tytuł odcinka</span>
+              <input
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="input w-full px-3 py-1.5 text-sm"
+              />
+            </label>
+          )}
           <div>
             <label className="label">Data rozpoczęcia</label>
             <input

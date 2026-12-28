@@ -36,6 +36,7 @@ export interface SessionApiRow {
   with_child: boolean | number | null;
   season_number: number | null;
   season_title: string | null;
+  episode_title: string | null;
   media_id: number;
   media_title: string;
   media_type: string;

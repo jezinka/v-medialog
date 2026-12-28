@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSessionDaysMap, getDaysInMonth, getFirstDayOfMonth, getPolishHolidays, groupByYearMonth, monthCells, SEASON_COLORS } from "./calendar-days.ts";
+import { buildSessionDaysMap, buildSessionTitlesMap, getDaysInMonth, getFirstDayOfMonth, getPolishHolidays, groupByYearMonth, monthCells, SEASON_COLORS } from "./calendar-days.ts";
 
 test("monthCells pads to Monday", () => {
   // 1 Oct 2026 is a Thursday → 3 empty cells
@@ -39,4 +39,15 @@ test("getPolishHolidays includes Easter-based and fixed holidays", () => {
   for (const d of ["2026-04-05", "2026-04-06", "2026-05-24", "2026-06-04", "2026-11-11", "2026-12-24"]) assert.ok(h.has(d), d);
   assert.equal(h.size, 14);
   assert.ok(!h.has("2026-04-07"));
+});
+
+test("buildSessionTitlesMap lists the titles of a day's episodes once each, without untitled sessions and placeholders", () => {
+  const titles = buildSessionTitlesMap([
+    { episode_title: "A", start_date: "2026-03-05", end_date: "2026-03-06" },
+    { episode_title: "B", start_date: "2026-03-05", end_date: null },
+    { episode_title: "A", start_date: "2026-03-05", end_date: "2026-03-05" },
+    { episode_title: null, start_date: "2026-03-07", end_date: null },
+    { episode_title: "C", start_date: "2025-01-01", end_date: "2025-12-31" },
+  ]);
+  assert.deepEqual([...titles], [["2026-03-05", "A\nB"], ["2026-03-06", "A"]]);
 });

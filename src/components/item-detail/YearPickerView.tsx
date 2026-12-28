@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "../Toast";
 import MonthGrid from "../MonthGrid";
 import { SCREEN_TYPES, hasSeasonNumbers, MONTH_NAMES } from "@/lib/utils";
-import { addDaySessions, createDefaultSeason } from "@/lib/session-actions";
+import { addDaySessions, addPodcastSessions, createDefaultSeason } from "@/lib/session-actions";
 import type { MediaData, SeasonRow } from "./types";
 
 /**
@@ -35,14 +35,21 @@ export default function YearPickerView({
     if (selected.size === 0) return;
     setSaving(true);
     try {
+      const dates = Array.from(selected).sort();
       let seasonId: number;
+      if (media.media_type === "podcast") {
+        const added = await addPodcastSessions(media.id, seasons, dates.map((date) => ({ date, title: null })));
+        toast(added > 0 ? `Dodano ${added} sesji ✓` : "Błąd zapisu sesji", added > 0 ? "success" : "error");
+        setSelected(new Set());
+        await onChanged();
+        return;
+      }
       if (seasons.length === 0) {
         seasonId = await createDefaultSeason(media.id, hasSeasonNumbers(media.media_type) ? 1 : null);
         await loadData();
       } else {
         seasonId = seasons[0].id;
       }
-      const dates = Array.from(selected).sort();
       const added = await addDaySessions(seasonId, dates, { cinema, withChild });
       toast(added > 0 ? `Dodano ${added} sesji ✓` : "Błąd zapisu sesji", added > 0 ? "success" : "error");
       setSelected(new Set());
