@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
 import { removeRedundantPlaceholders } from "@/db/placeholders";
+import { sessionSeasonId } from "@/db/podcast-season";
 
 /**
  * GET /api/sessions?year=2025
@@ -70,14 +71,15 @@ export async function POST(request: NextRequest) {
     if (!seasonExists) return NextResponse.json({ error: `Season ${season_id} not found` }, { status: 404 });
 
     const r = sqlite.transaction(() => {
+      const seasonId = sessionSeasonId(sqlite, Number(season_id), start_date);
       const res = sqlite.prepare(
         `INSERT INTO sessions (season_id, start_date, end_date, cinema, with_child, episode_title) VALUES (?, ?, ?, ?, ?, ?)`
-      ).run(Number(season_id), start_date, end_date ?? null, cinema ? 1 : 0, with_child ? 1 : 0, episode_title?.trim() || null);
+      ).run(seasonId, start_date, end_date ?? null, cinema ? 1 : 0, with_child ? 1 : 0, episode_title?.trim() || null);
       // A real session replaces the "sometime in YYYY" placeholder of its year
-      removeRedundantPlaceholders(sqlite, Number(season_id));
+      removeRedundantPlaceholders(sqlite, seasonId);
       // If a real session exists, the season is no longer just "want to watch"
       sqlite.prepare(`UPDATE seasons SET want_to_watch = 0 WHERE id = ? AND want_to_watch = 1`)
-        .run(Number(season_id));
+        .run(seasonId);
       return res;
     })();
 

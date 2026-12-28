@@ -7,7 +7,7 @@ import { partNo } from "@/lib/part-number";
 import type { SeasonRow, SessionApiRow } from "./types";
 
 export default function EditSessionModal({
-  session, seasons, mediaType, partLabel, hasSpecials, onClose, onSaved,
+  session, seasons, mediaType, partLabel, hasSpecials, onClose, onSaved, onAddEpisode,
 }: {
   session: SessionApiRow;
   seasons: SeasonRow[];
@@ -16,6 +16,8 @@ export default function EditSessionModal({
   hasSpecials: boolean;
   onClose: () => void;
   onSaved: () => Promise<void>;
+  /** Offers another podcast episode on the same day */
+  onAddEpisode?: () => void;
 }) {
   const [editStartDate, setEditStartDate] = useState(session.start_date);
   const [editEndDate, setEditEndDate] = useState(session.end_date ?? session.start_date);
@@ -126,7 +128,8 @@ export default function EditSessionModal({
               </button>
             </div>
           </div>
-          <div>
+          {/* A podcast's season follows from the date */}
+          {mediaType !== "podcast" && <div>
             <label className="label">{partLabel}</label>
             <select
               value={editSeasonId}
@@ -139,7 +142,7 @@ export default function EditSessionModal({
                 </option>
               ))}
             </select>
-          </div>
+          </div>}
           <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
             <input
               type="checkbox"
@@ -161,6 +164,11 @@ export default function EditSessionModal({
             </label>
           )}
         </div>
+        {onAddEpisode && (
+          <button onClick={onAddEpisode} className="text-xs text-blue-600 hover:text-blue-800">
+            + Kolejny odcinek tego dnia
+          </button>
+        )}
         <div className="flex gap-2 pt-1">
           <button
             onClick={handleSave}

@@ -77,21 +77,14 @@ export async function createDefaultSeason(mediaId: number, seasonNumber: number 
 }
 
 /**
- * Adds podcast episodes, each as a one-day session in the season of its year (created when missing),
- * skipping failures; returns how many were saved.
+ * Adds podcast episodes as one-day sessions, skipping failures; returns how many were saved.
+ * The server puts each in the season of its year, so any season of the podcast will do.
  */
-export async function addPodcastSessions(
-  mediaId: number,
-  seasons: { id: number; season_number: number | null }[],
-  episodes: { date: string; title: string | null }[],
-): Promise<number> {
-  const byYear = new Map(seasons.map((s) => [s.season_number, s.id]));
+export async function addPodcastSessions(mediaId: number, episodes: { date: string; title: string | null }[]): Promise<number> {
+  const seasonId = await firstSeasonId(mediaId);
   let added = 0;
   for (const { date, title } of episodes) {
     try {
-      const year = Number(date.slice(0, 4));
-      const seasonId = byYear.get(year) ?? await createDefaultSeason(mediaId, year);
-      byYear.set(year, seasonId);
       const res = await fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

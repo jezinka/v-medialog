@@ -141,7 +141,7 @@ export default function ItemDetailPage({ mediaId, onClose, onRefresh, onOpenPers
         )}
 
         {media.media_type === "podcast" && (
-          <PodcastEpisodesPanel mediaId={media.id} seasons={seasons} sessions={sessions} onImported={reload} />
+          <PodcastEpisodesPanel mediaId={media.id} sessions={sessions} onImported={reload} />
         )}
 
         <SeasonsSection media={media} seasons={seasons} sessions={sessions} onEditSeason={setEditingSeason} onChanged={reload} onWantToWatchChanged={loadData} />

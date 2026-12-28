@@ -99,6 +99,15 @@ export default function SessionCalendarSection({
     return m;
   }, [sessions]);
 
+  /** Podcasts: the year decides the season, so only the episode is asked for. */
+  const addEpisode = useCallback(async (date: string) => {
+    const title = prompt(`Odcinek słuchany ${date} (tytuł opcjonalnie):`);
+    if (title === null) return;
+    const added = await addPodcastSessions(media.id, [{ date, title }]).catch(() => 0);
+    toast(added ? "Dodano sesję ✓" : "Błąd zapisu sesji", added ? "success" : "error");
+    await onChanged();
+  }, [media.id, onChanged]);
+
   const handleDayClick = useCallback(
     async (date: string) => {
       // In split mode: select range
@@ -131,12 +140,7 @@ export default function SessionCalendarSection({
         return;
       }
       if (media.media_type === "podcast") {
-        // The year decides the season, so only the episode is asked for
-        const title = prompt(`Odcinek słuchany ${date} (tytuł opcjonalnie):`);
-        if (title === null) return;
-        const added = await addPodcastSessions(media.id, seasons, [{ date, title }]);
-        toast(added ? "Dodano sesję ✓" : "Błąd zapisu sesji", added ? "success" : "error");
-        await onChanged();
+        await addEpisode(date);
         return;
       }
       if (seasons.length === 0) {
@@ -151,7 +155,7 @@ export default function SessionCalendarSection({
       }
       setSeasonPickerDate(date);
     },
-    [splitMode, splitRangeStart, splitTarget, sessions, sessionDaysMap, dateToSessionMap, seasons, addSession, media, onChanged]
+    [splitMode, splitRangeStart, splitTarget, sessions, sessionDaysMap, dateToSessionMap, seasons, addSession, addEpisode, media]
   );
 
   const cancelSplitRange = () => { setSplitTarget(null); setSplitRangeStart(null); setSplitRangeEnd(null); };
@@ -234,6 +238,11 @@ export default function SessionCalendarSection({
           hasSpecials={hasSpecials}
           onClose={() => setEditingSession(null)}
           onSaved={onChanged}
+          onAddEpisode={media.media_type === "podcast" ? () => {
+            const date = editingSession.start_date;
+            setEditingSession(null);
+            void addEpisode(date);
+          } : undefined}
         />
       )}
       <div className="flex items-center justify-between mb-4">

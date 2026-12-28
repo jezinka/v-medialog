@@ -3,14 +3,13 @@ import { useState } from "react";
 import { toast } from "../Toast";
 import { formatDate } from "@/lib/utils";
 import { addPodcastSessions } from "@/lib/session-actions";
-import type { SeasonRow, SessionApiRow } from "./types";
+import type { SessionApiRow } from "./types";
 
 type Episode = { title: string; date: string };
 
 /** Episodes from an Apple Podcasts URL, importable as sessions on their release dates. */
-export default function PodcastEpisodesPanel({ mediaId, seasons, sessions, onImported }: {
+export default function PodcastEpisodesPanel({ mediaId, sessions, onImported }: {
   mediaId: number;
-  seasons: SeasonRow[];
   sessions: SessionApiRow[];
   onImported: () => Promise<void>;
 }) {
@@ -21,8 +20,11 @@ export default function PodcastEpisodesPanel({ mediaId, seasons, sessions, onImp
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
 
-  const known = new Set(sessions.map((s) => s.episode_title));
-  const newEpisodes = episodes.filter((e) => !known.has(e.title));
+  // Logged by title, or as an untitled session on the release date (imports used to add only dates)
+  const titles = new Set(sessions.map((s) => s.episode_title));
+  const untitledDays = new Set(sessions.filter((s) => !s.episode_title).map((s) => s.start_date));
+  const isLogged = (e: Episode) => titles.has(e.title) || untitledDays.has(e.date);
+  const newEpisodes = episodes.filter((e) => !isLogged(e));
 
   const fetchEpisodes = async () => {
     setLoading(true);
@@ -42,10 +44,15 @@ export default function PodcastEpisodesPanel({ mediaId, seasons, sessions, onImp
 
   const importEpisodes = async (list: Episode[]) => {
     setImporting(true);
-    const added = await addPodcastSessions(mediaId, seasons, list);
-    toast(`Dodano ${added} z ${list.length} odcinków`, added === list.length ? "success" : "error");
-    await onImported();
-    setImporting(false);
+    try {
+      const added = await addPodcastSessions(mediaId, list);
+      toast(`Dodano ${added} z ${list.length} odcinków`, added === list.length ? "success" : "error");
+      await onImported();
+    } catch {
+      toast("Błąd dodawania odcinków", "error");
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -105,12 +112,12 @@ export default function PodcastEpisodesPanel({ mediaId, seasons, sessions, onImp
                   <li key={i}>
                     <button
                       onClick={() => void importEpisodes([e])}
-                      disabled={known.has(e.title) || importing}
+                      disabled={isLogged(e) || importing}
                       className="w-full flex gap-2 text-left text-xs px-2 py-1 rounded text-gray-700 hover:bg-cyan-50 disabled:text-gray-400 disabled:hover:bg-transparent"
                     >
                       <span className="shrink-0 tabular-nums">{formatDate(e.date)}</span>
                       <span className="flex-1 truncate" title={e.title}>{e.title}</span>
-                      {known.has(e.title) && <span className="shrink-0 text-green-700">✓ dodany</span>}
+                      {isLogged(e) && <span className="shrink-0 text-green-700">✓ dodany</span>}
                     </button>
                   </li>
                 ))}
