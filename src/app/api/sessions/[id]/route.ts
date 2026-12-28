@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
+import { sessionSeasonId } from "@/db/podcast-season";
 import { badRequest, notFound, serverError, parseRouteId } from "@/lib/api-helpers";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -17,7 +18,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const id = await parseRouteId(params);
-    const { start_date, end_date, cinema, with_child, season_id } = await request.json();
+    const { start_date, end_date, cinema, with_child, season_id, episode_title } = await request.json();
     if (!start_date) return badRequest("start_date is required");
     if (end_date && end_date < start_date) {
       return badRequest("Data końca nie może być wcześniej niż data początku");
@@ -33,13 +34,18 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       fields.push("with_child=?");
       values.push(with_child ? 1 : 0);
     }
-    if (season_id !== undefined) {
-      fields.push("season_id=?");
-      values.push(season_id);
+    if (episode_title !== undefined) {
+      fields.push("episode_title=?");
+      values.push(episode_title?.trim() || null);
     }
-    values.push(id);
 
-    sqlite.prepare(`UPDATE sessions SET ${fields.join(", ")} WHERE id=?`).run(...values);
+    sqlite.transaction(() => {
+      const current = sqlite.prepare(`SELECT season_id FROM sessions WHERE id=?`).get(id) as { season_id: number } | undefined;
+      if (!current) return;
+      fields.push("season_id=?");
+      values.push(sessionSeasonId(sqlite, season_id ?? current.season_id, start_date), id);
+      sqlite.prepare(`UPDATE sessions SET ${fields.join(", ")} WHERE id=?`).run(...values);
+    })();
 
     return NextResponse.json(sqlite.prepare(`SELECT * FROM sessions WHERE id=?`).get(id));
   } catch (error) {

@@ -3,8 +3,8 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { toast } from "../Toast";
 import MonthGrid from "../MonthGrid";
 import { hasSeasonNumbers, MONTH_NAMES } from "@/lib/utils";
-import { groupByYearMonth } from "@/lib/calendar-days";
-import { createDefaultSeason } from "@/lib/session-actions";
+import { buildSessionTitlesMap, groupByYearMonth } from "@/lib/calendar-days";
+import { addPodcastSessions, createDefaultSeason } from "@/lib/session-actions";
 import SeasonPickerModal from "./SeasonPickerModal";
 import EditSessionModal from "./EditSessionModal";
 import YearPickerView from "./YearPickerView";
@@ -99,6 +99,15 @@ export default function SessionCalendarSection({
     return m;
   }, [sessions]);
 
+  /** Podcasts: the year decides the season, so only the episode is asked for. */
+  const addEpisode = useCallback(async (date: string) => {
+    const title = prompt(`Odcinek słuchany ${date} (tytuł opcjonalnie):`);
+    if (title === null) return;
+    const added = await addPodcastSessions(media.id, [{ date, title }]).catch(() => 0);
+    toast(added ? "Dodano sesję ✓" : "Błąd zapisu sesji", added ? "success" : "error");
+    await onChanged();
+  }, [media.id, onChanged]);
+
   const handleDayClick = useCallback(
     async (date: string) => {
       // In split mode: select range
@@ -130,6 +139,10 @@ export default function SessionCalendarSection({
         if (session) setEditingSession(session);
         return;
       }
+      if (media.media_type === "podcast") {
+        await addEpisode(date);
+        return;
+      }
       if (seasons.length === 0) {
         // Auto-create default season then add session
         try {
@@ -142,7 +155,7 @@ export default function SessionCalendarSection({
       }
       setSeasonPickerDate(date);
     },
-    [splitMode, splitRangeStart, splitTarget, sessions, sessionDaysMap, dateToSessionMap, seasons, addSession, media]
+    [splitMode, splitRangeStart, splitTarget, sessions, sessionDaysMap, dateToSessionMap, seasons, addSession, addEpisode, media]
   );
 
   const cancelSplitRange = () => { setSplitTarget(null); setSplitRangeStart(null); setSplitRangeEnd(null); };
@@ -174,6 +187,7 @@ export default function SessionCalendarSection({
     return merged;
   }, [sessionDaysMap, splitHighlightMap]);
 
+  const titlesMap = useMemo(() => buildSessionTitlesMap(sessions), [sessions]);
   const grouped = useMemo(() => groupByYearMonth(displayDaysMap), [displayDaysMap]);
   const sortedMonths = useMemo(() => {
     const fromData = new Set(grouped.keys());
@@ -224,6 +238,11 @@ export default function SessionCalendarSection({
           hasSpecials={hasSpecials}
           onClose={() => setEditingSession(null)}
           onSaved={onChanged}
+          onAddEpisode={media.media_type === "podcast" ? () => {
+            const date = editingSession.start_date;
+            setEditingSession(null);
+            void addEpisode(date);
+          } : undefined}
         />
       )}
       <div className="flex items-center justify-between mb-4">
@@ -293,6 +312,7 @@ export default function SessionCalendarSection({
                   month={m}
                   label={`${MONTH_NAMES[m - 1]} ${y}`}
                   days={monthDays}
+                  titles={titlesMap}
                   onDayClick={handleDayClick}
                   onDayHover={handleSplitDayHover}
                 />

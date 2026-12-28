@@ -75,3 +75,23 @@ export async function createDefaultSeason(mediaId: number, seasonNumber: number 
   if (!res.ok) throw new Error("Failed to create season");
   return ((await res.json()) as { id: number }).id;
 }
+
+/**
+ * Adds podcast episodes as one-day sessions, skipping failures; returns how many were saved.
+ * The server puts each in the season of its year, so any season of the podcast will do.
+ */
+export async function addPodcastSessions(mediaId: number, episodes: { date: string; title: string | null }[]): Promise<number> {
+  const seasonId = await firstSeasonId(mediaId);
+  let added = 0;
+  for (const { date, title } of episodes) {
+    try {
+      const res = await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ season_id: seasonId, start_date: date, end_date: date, episode_title: title }),
+      });
+      if (res.ok) added++;
+    } catch { /* skip */ }
+  }
+  return added;
+}

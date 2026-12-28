@@ -3,13 +3,14 @@ import { dateKey, monthCells } from "@/lib/calendar-days";
 
 /**
  * One month of day circles, Monday first. Days in `days` get their color class,
- * days in `selected` are highlighted blue. Without `onDayClick` the days are plain, non-interactive.
+ * days in `selected` are highlighted blue, `titles` add text to a day's tooltip. Without `onDayClick` the days are plain, non-interactive.
  */
 export default function MonthGrid({
   year,
   month,
   label,
   days,
+  titles,
   selected,
   onDayClick,
   onDayHover,
@@ -19,6 +20,7 @@ export default function MonthGrid({
   month: number; // 1-12
   label: string;
   days: Map<string, string>; // date → tailwind color class
+  titles?: Map<string, string>; // date → tooltip text
   selected?: Set<string>;
   onDayClick?: (date: string) => void | Promise<void>;
   onDayHover?: (date: string) => void;
@@ -49,7 +51,7 @@ export default function MonthGrid({
               type="button"
               onClick={() => onDayClick(date)}
               onMouseEnter={() => onDayHover?.(date)}
-              title={date}
+              title={titles?.has(date) ? `${date}\n${titles.get(date)}` : date}
               aria-pressed={selected ? selected.has(date) : undefined}
               className={`${base} transition-colors ${
                 color

@@ -7,7 +7,7 @@ import { partNo } from "@/lib/part-number";
 import type { SeasonRow, SessionApiRow } from "./types";
 
 export default function EditSessionModal({
-  session, seasons, mediaType, partLabel, hasSpecials, onClose, onSaved,
+  session, seasons, mediaType, partLabel, hasSpecials, onClose, onSaved, onAddEpisode,
 }: {
   session: SessionApiRow;
   seasons: SeasonRow[];
@@ -16,12 +16,15 @@ export default function EditSessionModal({
   hasSpecials: boolean;
   onClose: () => void;
   onSaved: () => Promise<void>;
+  /** Offers another podcast episode on the same day */
+  onAddEpisode?: () => void;
 }) {
   const [editStartDate, setEditStartDate] = useState(session.start_date);
   const [editEndDate, setEditEndDate] = useState(session.end_date ?? session.start_date);
   const [editCinema, setEditCinema] = useState(Boolean(session.cinema));
   const [editWithChild, setEditWithChild] = useState(Boolean(session.with_child));
   const [editSeasonId, setEditSeasonId] = useState(String(session.season_id));
+  const [editTitle, setEditTitle] = useState(session.episode_title ?? "");
   const [editEpisodeCount, setEditEpisodeCount] = useState("");
   const [editSaving, setEditSaving] = useState(false);
 
@@ -41,6 +44,7 @@ export default function EditSessionModal({
           cinema: editCinema,
           with_child: editWithChild,
           season_id: parseInt(editSeasonId),
+          episode_title: editTitle,
         }),
       });
       if (!res.ok) throw new Error();
@@ -71,6 +75,17 @@ export default function EditSessionModal({
     <Modal onClose={onClose} label="Edytuj sesję" className="rounded-xl shadow-xl p-5 max-w-sm w-full space-y-4">
         <h3 className="text-sm font-semibold text-gray-900">Edytuj sesję</h3>
         <div className="space-y-3">
+          {mediaType === "podcast" && (
+            <label className="block">
+              <span className="label">Tytuł odcinka</span>
+              <input
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="input w-full px-3 py-1.5 text-sm"
+              />
+            </label>
+          )}
           <div>
             <label className="label">Data rozpoczęcia</label>
             <input
@@ -113,7 +128,8 @@ export default function EditSessionModal({
               </button>
             </div>
           </div>
-          <div>
+          {/* A podcast's season follows from the date */}
+          {mediaType !== "podcast" && <div>
             <label className="label">{partLabel}</label>
             <select
               value={editSeasonId}
@@ -126,7 +142,7 @@ export default function EditSessionModal({
                 </option>
               ))}
             </select>
-          </div>
+          </div>}
           <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
             <input
               type="checkbox"
@@ -148,6 +164,11 @@ export default function EditSessionModal({
             </label>
           )}
         </div>
+        {onAddEpisode && (
+          <button onClick={onAddEpisode} className="text-xs text-blue-600 hover:text-blue-800">
+            + Kolejny odcinek tego dnia
+          </button>
+        )}
         <div className="flex gap-2 pt-1">
           <button
             onClick={handleSave}
