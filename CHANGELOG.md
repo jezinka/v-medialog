@@ -6,6 +6,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+## 2026-12-28
+
 - Płyta łączy się z wykonawcą od razu po dodaniu, a nie dopiero po otwarciu jej strony, i nie traci przy tym roku wydania ani gatunku. Tak samo książki i inne tytuły z autorem; już dodane połączą się przy pierwszym uruchomieniu.
 - Wykonawca płyty jest opisany jako „Wykonawca”, a nie „Reżyser”: jego płyty stoją pod nagłówkiem „Płyty”, a na liście osób jest filtr „Wykonawcy”. Twórca podcastu to „Autor”, a podcasty mają na jego stronie własny nagłówek.
 - Zmiana typu tytułu (np. z książki na płytę) zmienia też rolę jego autora.
