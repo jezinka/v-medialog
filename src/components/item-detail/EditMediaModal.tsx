@@ -176,7 +176,7 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
             />
           </div>
         )}
-        {media.media_type === "podcast" && (
+        {(media.media_type === "podcast" || media.youtube_url) && (
           <div>
             <label className="label" htmlFor="youtube-url">
               Kanał na YouTube <span className="text-gray-400 font-normal">(opcjonalnie)</span>
