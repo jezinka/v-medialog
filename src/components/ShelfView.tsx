@@ -32,7 +32,7 @@ function spineStyle(item: ShelfItem): CSSProperties {
       return { width: 12, height: 150, background: `hsl(${hue} 30% 85%)`, color: "#111", borderRadius: 1 };
     case "podcast": // Cassette case
       return {
-        width: 15, height: 105, color: "#111", borderRadius: 1,
+        width: 15, height: 150, color: "#111", borderRadius: 1,
         background: `linear-gradient(to right, rgba(255,255,255,.6), rgba(255,255,255,.2) 40%, rgba(255,255,255,.5)), hsl(${hue} 45% 70%)`,
         border: "1px solid #9ca3af",
       };
@@ -52,7 +52,7 @@ function spineStyle(item: ShelfItem): CSSProperties {
 
 function Spine({ item, letter, onOpen }: { item: ShelfItem; letter: string | null; onOpen: (mediaId: number) => void }) {
   const title = item.part == null ? item.title : `${item.title} ${TV_TYPES.includes(item.mediaType) ? "S" : ""}${item.part}`;
-  const label = (item.author ? `${title} — ${item.author}` : title) + (item.discontinued ? " (porzucone)" : "");
+  const label = title + (item.years ? ` (${item.years})` : "") + (item.author ? ` — ${item.author}` : "") + (item.discontinued ? " (porzucone)" : "");
   // Rendered only on hover or focus: a hidden <img> still downloads, and a full shelf has hundreds
   const [showCover, setShowCover] = useState(false);
   // Escape hides it without moving the pointer (WCAG 1.4.13)
@@ -87,7 +87,9 @@ function Spine({ item, letter, onOpen }: { item: ShelfItem; letter: string | nul
         className="flex items-center justify-between gap-1 overflow-hidden px-0.5 py-2 text-[10px] leading-none shadow-[inset_-2px_0_3px_rgba(0,0,0,.25)] hover:-translate-y-1 transition-transform"
       >
         <span className="font-semibold truncate">{title}</span>
-        {item.author && <span className="font-normal truncate shrink-[2]">{item.author}</span>}
+        {item.years && <span className="font-normal shrink-0 mb-1">{item.years}</span>}
+        {/* No room for both: with a range of years the author is left to the tooltip */}
+        {item.author && !item.years && <span className="font-normal truncate shrink-[2]">{item.author}</span>}
       </button>
     </div>
   );

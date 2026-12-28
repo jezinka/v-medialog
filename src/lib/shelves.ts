@@ -7,6 +7,8 @@ export interface ShelfItem {
   title: string;
   /** Volume / season number, only when several of the title's seasons stand on the shelf */
   part: number | null;
+  /** Podcasts: "2020–2026" when the shown sessions span several years */
+  years: string | null;
   author: string | null;
   mediaType: string;
   coverUrl: string | null;
@@ -54,17 +56,20 @@ interface ShelfSession {
   universeName?: string | null;
 }
 
-/** One item per numbered season or per title (and apart for sessions with the child), dated by its earliest session; parts are numbered when a title has several. */
+/** One item per numbered season or per title (a podcast's seasons are years, so it stands once, with their range; and apart for sessions with the child), dated by its earliest session; parts are numbered when a title has several. */
 export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
   const byKey = new Map<string, ShelfSession>();
   const cinema = new Set<string>();
+  const lastYear = new Map<string, string>();
   for (const s of sessions) {
     if (!SHELF_TYPES.includes(s.mediaType)) continue;
-    // Films never come in volumes: their seasons are only separate watches
-    const number = MOVIE_TYPES.includes(s.mediaType) ? null : s.seasonNumber;
+    // Films and podcasts never come in volumes: their seasons are only separate watches, or years
+    const number = MOVIE_TYPES.includes(s.mediaType) || s.mediaType === "podcast" ? null : s.seasonNumber;
     // Watched both alone and with the child: one spine on each shelf
     const key = `${s.mediaId}:${number ?? ""}${s.withChild ? ":child" : ""}`;
     if (s.cinema) cinema.add(key);
+    const year = s.startDate.slice(0, 4);
+    if (year > (lastYear.get(key) ?? "")) lastYear.set(key, year);
     const seen = byKey.get(key);
     if (!seen || s.startDate < seen.startDate) byKey.set(key, { ...s, seasonNumber: number });
   }
@@ -76,6 +81,7 @@ export function shelfItems(sessions: ShelfSession[]): ShelfItem[] {
     withChild: !!s.withChild, cinema: cinema.has(key),
     universeId: s.universeId ?? null, universeName: s.universeName ?? null,
     part: perMedia.get(s.mediaId)!.size > 1 ? s.seasonNumber : null,
+    years: s.mediaType === "podcast" && lastYear.get(key) !== s.startDate.slice(0, 4) ? `${s.startDate.slice(0, 4)}–${lastYear.get(key)}` : null,
     date: s.startDate,
   }));
 }
