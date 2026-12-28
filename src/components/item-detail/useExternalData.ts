@@ -1,6 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BOOK_TYPES, SCREEN_TYPES, ITUNES_TYPES } from "@/lib/utils";
+import { useCallback, useEffect, useState } from "react";
+import { SCREEN_TYPES, ITUNES_TYPES } from "@/lib/utils";
 import type { CachedData, MediaData } from "./types";
 import type { TmdbCandidate } from "@/lib/tmdb";
 import type { TmdbInfoResult } from "@/app/api/tmdb/info/route";
@@ -21,35 +21,6 @@ export type ExternalSyncState =
 export function useExternalData(mediaId: number, media: MediaData | null, onCoverChange: (path: string) => void) {
   const [cachedData, setCachedData] = useState<CachedData | null>(null);
   const [externalSync, setExternalSync] = useState<ExternalSyncState>({ status: "idle" });
-
-  const loadExternalData = useCallback(async (currentMedia?: MediaData | null) => {
-    try {
-      const res = await fetch(`/api/media/${mediaId}/external`);
-      if (res.ok) {
-        let data = (await res.json()) as CachedData;
-        // Auto-create person record from media.author if not yet linked
-        if (data.persons.length === 0 && currentMedia?.author) {
-          const role = BOOK_TYPES.includes(currentMedia.media_type) ? "author" : "director";
-          await fetch(`/api/media/${mediaId}/external`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              tmdb_id: currentMedia.tmdb_id ?? null,
-              ol_key: currentMedia.ol_key ?? null,
-              description: null, genres: [], vote_average: null, runtime: null, release_year: null,
-              persons: [{ name: currentMedia.author, role, display_order: 0 }],
-            }),
-          });
-          const res2 = await fetch(`/api/media/${mediaId}/external`);
-          if (res2.ok) data = (await res2.json()) as CachedData;
-        }
-        setCachedData(data);
-        if (data.externalSyncedAt) setExternalSync({ status: "done" });
-      }
-    } catch {
-      // ignore external data errors
-    }
-  }, [mediaId]);
 
   const saveExternalData = useCallback(async (data: TmdbInfoResult) => {
     const isTvData = "first_air_date" in data;
@@ -215,11 +186,17 @@ export function useExternalData(mediaId: number, media: MediaData | null, onCove
 
   // Load external data once per media, when its row has arrived (later reloads of the row don't refetch)
   const mediaReady = media?.id === mediaId;
-  const mediaRef = useRef(media);
-  useEffect(() => { mediaRef.current = media; });
   useEffect(() => {
-    if (mediaReady) void loadExternalData(mediaRef.current);
-  }, [mediaReady, loadExternalData]);
+    if (!mediaReady) return;
+    fetch(`/api/media/${mediaId}/external`)
+      .then((res) => (res.ok ? (res.json() as Promise<CachedData>) : null))
+      .then((data) => {
+        if (!data) return;
+        setCachedData(data);
+        if (data.externalSyncedAt) setExternalSync({ status: "done" });
+      })
+      .catch(() => { /* ignore external data errors */ });
+  }, [mediaReady, mediaId]);
 
   return { cachedData, state: externalSync, setState: setExternalSync, syncFromTmdb, syncFromItunes, triggerSync };
 }

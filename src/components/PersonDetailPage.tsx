@@ -54,6 +54,7 @@ interface Props {
 
 const SCREEN_AND_GAME_ROLES = ["actor", "director", "creator"];
 const BOOK_ROLES = ["author"];
+const RECORD_ROLES = ["artist"];
 
 function formatWatchDates(raw: string | null): string | null {
   if (!raw) return null;
@@ -161,6 +162,7 @@ export default function PersonDetailPage({ personId, onBack, onOpenMedia }: Prop
 
   const screenEntries = person.media.filter((m) => SCREEN_AND_GAME_ROLES.includes(m.role));
   const bookEntries = person.media.filter((m) => BOOK_ROLES.includes(m.role));
+  const recordEntries = person.media.filter((m) => RECORD_ROLES.includes(m.role));
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
@@ -218,6 +220,22 @@ export default function PersonDetailPage({ personId, onBack, onOpenMedia }: Prop
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Książki</h2>
           <div className="flex flex-wrap gap-2">
             {bookEntries.map((entry) => (
+              <MediaTile
+                key={`${entry.media_id}-${entry.role}`}
+                entry={entry}
+                onClick={onOpenMedia ? () => onOpenMedia(entry.media_id) : undefined}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Section: Płyty */}
+      {recordEntries.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Płyty</h2>
+          <div className="flex flex-wrap gap-2">
+            {recordEntries.map((entry) => (
               <MediaTile
                 key={`${entry.media_id}-${entry.role}`}
                 entry={entry}

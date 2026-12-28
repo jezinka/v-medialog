@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import path from "path";
 import { addUpcomingSeason, markWantToWatch } from "./want-to-watch";
+import { linkMissingAuthors } from "./link-author";
 import { upcomingCheckDue } from "../lib/schedule";
 
 const DB_PATH = process.env.DATABASE_URL ?? path.join(process.cwd(), "medialog.db");
@@ -280,6 +281,9 @@ if (sqlite.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name='rea
     console.log(`[db] Migrated ${items.length} reading list items to seasons.want_to_watch`);
   }).immediate();
 }
+
+// People: author links used to be added only when the media's page was opened, and records' artists were directors
+linkMissingAuthors(sqlite);
 
 // ── Auto-refresh VOD data every 24h on server startup ───────────────────────
 // Uses setTimeout to run asynchronously after the module is loaded.

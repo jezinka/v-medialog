@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
+import { linkAuthor } from "@/db/link-author";
 import { parseTagsInput, setMediaTags, getMediaTags, getTagsForMedia } from "@/lib/tags";
 
 function withTagLists(items: Record<string, unknown>[]) {
@@ -166,6 +167,7 @@ export async function POST(request: NextRequest) {
 
     const newId = r.lastInsertRowid as number;
     if (tagsInput) setMediaTags(newId, parseTagsInput(tagsInput));
+    linkAuthor(sqlite, newId);
 
     const created = sqlite.prepare(`SELECT * FROM media WHERE id=?`).get(newId);
     return NextResponse.json({ ...created as object, tagList: getMediaTags(newId) }, { status: 201 });

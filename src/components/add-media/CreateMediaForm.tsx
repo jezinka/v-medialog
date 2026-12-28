@@ -47,17 +47,6 @@ export default function CreateMediaForm({ form, setForm, showLcLink, onBack, onC
       });
       if (!res.ok) throw new Error(await res.text());
       const created = await res.json() as { id: number; title: string; author: string | null; media_type: string; cover_url: string | null; tmdb_id: string | null };
-      // Create a linked person record for the author/director
-      if (form.author.trim()) {
-        const role = BOOK_TYPES.includes(form.media_type) ? "author" : "director";
-        await fetch(`/api/media/${created.id}/external`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            persons: [{ name: form.author.trim(), role, display_order: 0 }],
-          }),
-        });
-      }
       if (addToWishlist && CALENDAR_TYPES.includes(created.media_type)) {
         const wishRes = await fetch(`/api/media/${created.id}/want-to-watch`, { method: "POST" });
         if (!wishRes.ok) throw new Error(await wishRes.text());

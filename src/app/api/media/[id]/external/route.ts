@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
+import { linkAuthor } from "@/db/link-author";
 import { parseRouteId, jsonError, safeJsonParse } from "@/lib/api-helpers";
 import { replaceMediaPersons, type PersonInput } from "@/lib/media-persons";
 
@@ -124,7 +125,7 @@ export async function POST(
       ]);
 
       if (Array.isArray(personsInput)) replaceMediaPersons(numId, personsInput);
-      else sqlite.prepare(`DELETE FROM media_persons WHERE media_id=?`).run(numId);
+      linkAuthor(sqlite, numId);
     });
     doSave();
 

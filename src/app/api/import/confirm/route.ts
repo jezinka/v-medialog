@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
+import { linkAuthor } from "@/db/link-author";
 import { parseTagsInput, setMediaTags } from "@/lib/tags";
 import { markWantToWatch } from "@/db/want-to-watch";
 import { removeRedundantPlaceholders } from "@/db/placeholders";
@@ -64,6 +65,7 @@ export async function POST(request: NextRequest) {
             );
             const mediaId = mediaRes.lastInsertRowid as number;
             if (item.tags) setMediaTags(mediaId, parseTagsInput(item.tags));
+            linkAuthor(sqlite, mediaId);
 
             const seasonRes = sqlite.prepare(
               `INSERT INTO seasons (media_id, season_number, want_to_watch) VALUES (?, ?, 0)`
@@ -108,6 +110,7 @@ export async function POST(request: NextRequest) {
               ? matches[0].id
               : Number(stmt.run(item.title, item.author ?? null, item.media_type, item.notes ?? null, item.cover_url ?? null, releaseYear).lastInsertRowid);
             markWantToWatch(sqlite, mediaId);
+            linkAuthor(sqlite, mediaId);
             inserted++;
           } catch { failed++; }
         }

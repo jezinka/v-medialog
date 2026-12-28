@@ -17,7 +17,7 @@ interface Props {
   onOpenPerson: (personId: number) => void;
 }
 
-const ROLE_FILTERS = ["all", "actor", "director", "author"] as const;
+const ROLE_FILTERS = ["all", "actor", "director", "author", "artist"] as const;
 type RoleFilter = (typeof ROLE_FILTERS)[number];
 
 const ROLE_LABELS: Record<string, string> = {
@@ -25,6 +25,7 @@ const ROLE_LABELS: Record<string, string> = {
   actor: "Aktorzy",
   director: "Reżyserzy",
   author: "Autorzy",
+  artist: "Wykonawcy",
 };
 
 const PAGE_SIZE = 48;

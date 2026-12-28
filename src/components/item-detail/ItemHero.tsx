@@ -10,7 +10,7 @@ export default function ItemHero({ media, cachedData, onOpenPerson, children }: 
   children?: ReactNode;
 }) {
   const directors =
-    cachedData?.persons.filter((p) => p.role === "director" || p.role === "creator") ?? [];
+    cachedData?.persons.filter((p) => ["director", "creator", "artist"].includes(p.role)) ?? [];
   const authorPersons = cachedData?.persons.filter((p) => p.role === "author") ?? [];
 
   const displayAuthor =
