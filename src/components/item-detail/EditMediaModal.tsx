@@ -5,7 +5,7 @@ import CoverUrlField from "../CoverUrlField";
 import { toast } from "../Toast";
 import LcFill from "../add-media/LcFill";
 import { BOOK_TYPES, SCREEN_TYPES, MEDIA_TYPE_LABELS } from "@/lib/utils";
-import { isYoutubeUrl } from "@/lib/youtube";
+import { isSpotifyUrl, isYoutubeUrl } from "@/lib/podcast-links";
 import type { MediaData } from "./types";
 
 export default function EditMediaModal({ media, onClose, onSaved }: {
@@ -24,6 +24,7 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
     tmdb_id: media.tmdb_id != null ? String(media.tmdb_id) : "",
     ol_key: media.ol_key ?? "",
     youtube_url: media.youtube_url ?? "",
+    spotify_url: media.spotify_url ?? "",
     media_type: media.media_type,
   });
   const [mediaEditSaving, setMediaEditSaving] = useState(false);
@@ -33,6 +34,11 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
     const youtube_url = mediaEditForm.youtube_url.trim() || null;
     if (youtube_url && !isYoutubeUrl(youtube_url)) {
       toast("Link do kanału musi zaczynać się od https://www.youtube.com/", "error");
+      return;
+    }
+    const spotify_url = mediaEditForm.spotify_url.trim() || null;
+    if (spotify_url && !isSpotifyUrl(spotify_url)) {
+      toast("Link do Spotify musi zaczynać się od https://open.spotify.com/", "error");
       return;
     }
     setMediaEditSaving(true);
@@ -52,6 +58,7 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
           tmdb_id: mediaEditForm.tmdb_id ? parseInt(mediaEditForm.tmdb_id) : null,
           ol_key: mediaEditForm.ol_key || null,
           youtube_url,
+          spotify_url,
         }),
       });
       if (!res.ok) throw new Error();
@@ -187,6 +194,21 @@ export default function EditMediaModal({ media, onClose, onSaved }: {
               value={mediaEditForm.youtube_url}
               onChange={(e) => setMediaEditForm((f) => ({ ...f, youtube_url: e.target.value }))}
               placeholder="https://www.youtube.com/@kanal"
+              className="input w-full px-3 py-1.5 text-sm"
+            />
+          </div>
+        )}
+        {(media.media_type === "podcast" || media.spotify_url) && (
+          <div>
+            <label className="label" htmlFor="spotify-url">
+              Podcast na Spotify <span className="text-gray-400 font-normal">(opcjonalnie)</span>
+            </label>
+            <input
+              id="spotify-url"
+              type="url"
+              value={mediaEditForm.spotify_url}
+              onChange={(e) => setMediaEditForm((f) => ({ ...f, spotify_url: e.target.value }))}
+              placeholder="https://open.spotify.com/show/…"
               className="input w-full px-3 py-1.5 text-sm"
             />
           </div>
