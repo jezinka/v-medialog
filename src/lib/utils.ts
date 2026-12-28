@@ -67,6 +67,9 @@ export const MEDIA_TYPE_HEX: Record<string, string> = {
 export const BOOK_TYPES = ["book", "comic"];
 export const SCREEN_TYPES = ["movie", "series", "anime", "cartoon"];
 export const ITUNES_TYPES = ["record", "podcast"];
+/** Role of the person named in a media's author field */
+export const authorRole = (mediaType: string) =>
+  BOOK_TYPES.includes(mediaType) || mediaType === "podcast" ? "author" : mediaType === "record" ? "artist" : "director";
 /** Screen types TMDB keeps as TV shows */
 export const TV_TYPES = ["series", "anime"];
 /** Feature-length screen types (cartoons are animated films) */

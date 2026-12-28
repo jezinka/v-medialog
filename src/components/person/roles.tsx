@@ -3,6 +3,7 @@ export const ROLE_BADGE: Record<string, string> = {
   director: "bg-purple-100 text-purple-700",
   creator: "bg-indigo-100 text-indigo-700",
   author: "bg-green-100 text-green-700",
+  artist: "bg-lime-100 text-lime-700",
 };
 
 export const ROLE_NAME: Record<string, string> = {
@@ -10,6 +11,7 @@ export const ROLE_NAME: Record<string, string> = {
   director: "Reżyser",
   creator: "Twórca",
   author: "Autor",
+  artist: "Wykonawca",
 };
 
 /** A person's initials in place of a missing photo; `className` sets the text size and weight. */

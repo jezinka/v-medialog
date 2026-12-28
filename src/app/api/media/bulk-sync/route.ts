@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
+import { linkAuthor } from "@/db/link-author";
 import { SCREEN_TYPES, ITUNES_TYPES, TV_TYPES } from "@/lib/utils";
 import { downloadCover } from "@/lib/covers";
 import { replaceMediaPersons, type PersonInput } from "@/lib/media-persons";
@@ -71,6 +72,7 @@ function saveExternalToDb(
     );
 
     replaceMediaPersons(mediaId, data.persons ?? []);
+    linkAuthor(sqlite, mediaId);
   });
   doSave();
 }
@@ -142,7 +144,6 @@ async function syncItunes(media: MediaRow): Promise<{ ok: true; coverUrl: string
     genres: itunesGenres(item),
     release_year: parseYear(item.releaseDate),
     track_list: trackList,
-    persons: media.author ? [{ name: media.author, role: "author", display_order: 0 }] : [],
   });
 
   return { ok: true, coverUrl: await saveCover(media.id, hiResCover(item.artworkUrl100)) };
@@ -162,8 +163,11 @@ export async function POST(request: NextRequest) {
     if (mediaIds?.length) {
       query += ` WHERE id IN (${mediaIds.map(() => "?").join(",")})`;
       args.push(...mediaIds);
-    } else if (skipSynced) {
-      query += ` WHERE external_synced_at IS NULL`;
+    } else {
+      const types = [...SCREEN_TYPES, ...ITUNES_TYPES];
+      query += ` WHERE media_type IN (${types.map(() => "?").join(",")})`;
+      args.push(...types);
+      if (skipSynced) query += ` AND external_synced_at IS NULL`;
     }
     query += ` ORDER BY title`;
 
