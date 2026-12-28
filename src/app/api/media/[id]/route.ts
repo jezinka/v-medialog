@@ -76,12 +76,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ ...current as object, tagList: getMediaTags(numId) });
     }
 
-    const before = sqlite.prepare(`SELECT media_type FROM media WHERE id=?`).get(numId) as { media_type: string } | undefined;
+    const before = sqlite.prepare(`SELECT author, media_type FROM media WHERE id=?`).get(numId) as { author: string | null; media_type: string } | undefined;
     values.push(numId);
     sqlite.prepare(`UPDATE media SET ${fields.join(", ")} WHERE id=?`).run(...values);
 
     if (tagsInput !== undefined) setMediaTags(numId, parseTagsInput(tagsInput));
-    if (before && media_type !== undefined && media_type !== before.media_type) updateAuthorRole(sqlite, numId, before.media_type);
+    if (before && media_type !== undefined && media_type !== before.media_type) updateAuthorRole(sqlite, numId, before);
     if (author !== undefined) linkAuthor(sqlite, numId);
 
     const updated = sqlite.prepare(`SELECT * FROM media WHERE id=?`).get(numId);

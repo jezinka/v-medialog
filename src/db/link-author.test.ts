@@ -58,13 +58,14 @@ test("linkMissingAuthors turns a podcast's director into its author", () => {
   assert.deepEqual(links(db).at(-1), { media_id: 6, name: "Queen", role: "author" });
 });
 
-test("updateAuthorRole follows a changed type for the author only", () => {
+test("updateAuthorRole follows a changed type for the author only, also when the author changed with it", () => {
   const db = testDb();
   db.exec(`
     INSERT INTO persons VALUES (2, 'Ktoś inny');
     INSERT INTO media_persons VALUES (1, 1, 1, 'author', NULL, 0), (2, 1, 2, 'author', NULL, 1);
   `);
-  updateAuthorRole(db, 1, "book");
+  db.exec(`UPDATE media SET author='Queen (zespół)' WHERE id=1`);
+  updateAuthorRole(db, 1, { author: " Queen ", media_type: "book" });
   assert.deepEqual(db.prepare(`SELECT person_id, role FROM media_persons ORDER BY id`).all(), [
     { person_id: 1, role: "artist" }, { person_id: 2, role: "author" },
   ]);

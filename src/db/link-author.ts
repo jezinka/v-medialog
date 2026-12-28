@@ -18,12 +18,12 @@ export function linkAuthor(db: Database.Database, mediaId: number) {
     .run(mediaId, personId, authorRole(media.media_type));
 }
 
-/** Moves the author's link to the role of the media's current type, after a change from `oldType`. */
-export function updateAuthorRole(db: Database.Database, mediaId: number, oldType: string) {
-  const media = db.prepare(`SELECT author, media_type FROM media WHERE id=?`).get(mediaId) as { author: string | null; media_type: string } | undefined;
-  if (!media?.author) return;
+/** After a type change, moves the link of the author the media had `before` it to the role of the current type. */
+export function updateAuthorRole(db: Database.Database, mediaId: number, before: { author: string | null; media_type: string }) {
+  const media = db.prepare(`SELECT media_type FROM media WHERE id=?`).get(mediaId) as { media_type: string } | undefined;
+  if (!media || !before.author) return;
   db.prepare(`UPDATE media_persons SET role=? WHERE media_id=? AND role=? AND person_id=(SELECT id FROM persons WHERE name=?)`)
-    .run(authorRole(media.media_type), mediaId, authorRole(oldType), media.author.trim());
+    .run(authorRole(media.media_type), mediaId, authorRole(before.media_type), before.author.trim());
 }
 
 /** Links all media still without people, and fixes people saved as directors of records and podcasts. */
