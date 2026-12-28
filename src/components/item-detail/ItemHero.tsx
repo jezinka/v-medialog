@@ -66,6 +66,13 @@ export default function ItemHero({ media, cachedData, onOpenPerson, children }: 
         ) : displayAuthor ? (
           <p className="text-sm text-gray-600 font-medium">{displayAuthor}</p>
         ) : null}
+        {media.youtube_url && (
+          <p>
+            <a href={media.youtube_url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline">
+              ▶ Kanał na YouTube
+            </a>
+          </p>
+        )}
         {releaseYear && <p className="text-sm text-gray-500">{releaseYear}</p>}
         {media.series_status && (
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${

@@ -14,6 +14,8 @@ export interface MediaData {
   discontinued: boolean | number;
   tmdb_id: number | null;
   ol_key: string | null;
+  /** Podcasts: the YouTube channel */
+  youtube_url: string | null;
   description: string | null;
   genres: string | null;
   vote_average: number | null;
