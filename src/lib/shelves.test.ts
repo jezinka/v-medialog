@@ -6,7 +6,7 @@ const s = (seasonId: number, mediaId: number, startDate: string, seasonNumber: n
   ({ seasonId, mediaId, seasonNumber, title: `T${mediaId}`, author: null, mediaType, coverUrl: null, startDate });
 
 const item = (title: string, date: string, author: string | null = null, part: number | null = null): ShelfItem =>
-  ({ key: title, mediaId: 0, title, part, author, mediaType: "book", coverUrl: null, discontinued: false, withChild: false, cinema: false, universeId: null, universeName: null, date });
+  ({ key: title, mediaId: 0, title, part, years: null, author, mediaType: "book", coverUrl: null, discontinued: false, withChild: false, cinema: false, universeId: null, universeName: null, date });
 
 test("re-reads and re-watches are one item dated by the first, even as separate seasons; unknown types are left out", () => {
   const items = shelfItems([
@@ -20,6 +20,12 @@ test("re-reads and re-watches are one item dated by the first, even as separate 
 test("each volume of a title is its own numbered item", () => {
   const items = shelfItems([s(11, 1, "2026-06-17", 1, "comic"), s(12, 1, "2026-06-18", 2, "comic"), s(30, 3, "2026-01-01", 1, "comic")]);
   assert.deepEqual(items.map((i) => [i.mediaId, i.part]), [[1, 1], [1, 2], [3, null]]);
+});
+
+test("a podcast stands once with the range of its years; no range within one year", () => {
+  const sessions = [s(12, 1, "2023-05-01", 2023, "podcast"), s(11, 1, "2020-02-01", 2020, "podcast"), s(13, 1, "2026-01-01", 2026, "podcast"), s(20, 2, "2021-01-01", 2021, "podcast"), s(20, 2, "2021-03-01", 2021, "podcast")];
+  assert.deepEqual(shelfItems(sessions).map((i) => [i.mediaId, i.part, i.years, i.date]), [[1, null, "2020–2026", "2020-02-01"], [2, null, null, "2021-01-01"]]);
+  assert.deepEqual(shelfItems(sessions.slice(0, 1)).map((i) => i.years), [null]);
 });
 
 test("sorting by author goes by surname", () => {
