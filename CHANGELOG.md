@@ -6,9 +6,10 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+## 2026-12-28
+
 - Na półce w statystykach podcast stoi raz, a nie osobno za każdy rok. Obok tytułu jest przedział lat słuchania, np. „2020–2026”.
 
-## 2026-12-28
 
 - Sezonem podcastu jest rok słuchania, a każda sesja może mieć tytuł odcinka. Tytuł widać po najechaniu na dzień w historii, a kliknięcie sezonu pokazuje listę jego odcinków, które można stamtąd edytować.
 - Kliknięcie pustego dnia w historii podcastu pyta o tytuł odcinka i samo wybiera sezon z tego roku. Kolejny odcinek z tego samego dnia dodaje się w oknie edycji, a zmiana daty na inny rok przenosi odcinek do właściwego sezonu.
