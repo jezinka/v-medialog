@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sqlite } from "@/db";
 import { linkAuthor, updateAuthorRole } from "@/db/link-author";
-import { isYoutubeUrl } from "@/lib/youtube";
+import { isSpotifyUrl, isYoutubeUrl } from "@/lib/podcast-links";
 import { parseTagsInput, setMediaTags, getMediaTags } from "@/lib/tags";
 import { badRequest, notFound, parseRouteId, serverError } from "@/lib/api-helpers";
 
@@ -33,9 +33,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       title, original_title, author, media_type, universe_id,
       cover_url, tmdb_id, ol_key, description, genres, vote_average,
       runtime, release_year, external_synced_at,
-      tags: tagsInput, notes, discontinued, youtube_url,
+      tags: tagsInput, notes, discontinued, youtube_url, spotify_url,
     } = body;
     if (youtube_url != null && !isYoutubeUrl(youtube_url)) return badRequest("youtube_url must be a https youtube.com link");
+    if (spotify_url != null && !isSpotifyUrl(spotify_url)) return badRequest("spotify_url must be a https open.spotify.com link");
 
     // Build dynamic SET clause — only update fields explicitly provided in body
     const fields: string[] = ["updated_at=datetime('now')"];
@@ -51,6 +52,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       ["tmdb_id", tmdb_id],
       ["ol_key", ol_key],
       ["youtube_url", youtube_url],
+      ["spotify_url", spotify_url],
       ["description", description],
       ["genres", genres],
       ["vote_average", vote_average],

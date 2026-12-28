@@ -66,11 +66,14 @@ export default function ItemHero({ media, cachedData, onOpenPerson, children }: 
         ) : displayAuthor ? (
           <p className="text-sm text-gray-600 font-medium">{displayAuthor}</p>
         ) : null}
-        {media.youtube_url && (
-          <p>
-            <a href={media.youtube_url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline">
-              ▶ Kanał na YouTube
-            </a>
+        {(media.youtube_url || media.spotify_url) && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-blue-600">
+            {media.youtube_url && (
+              <a href={media.youtube_url} target="_blank" rel="noopener noreferrer" className="hover:underline">▶ Kanał na YouTube</a>
+            )}
+            {media.spotify_url && (
+              <a href={media.spotify_url} target="_blank" rel="noopener noreferrer" className="hover:underline">🎧 Podcast na Spotify</a>
+            )}
           </p>
         )}
         {releaseYear && <p className="text-sm text-gray-500">{releaseYear}</p>}

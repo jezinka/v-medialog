@@ -32,6 +32,7 @@ sqlite.exec(`
     tmdb_id INTEGER,
     ol_key TEXT,
     youtube_url TEXT,
+    spotify_url TEXT,
     description TEXT,
     genres TEXT,
     vote_average REAL,
@@ -108,6 +109,7 @@ try { sqlite.exec("ALTER TABLE media ADD COLUMN series_status TEXT"); } catch { 
 try { sqlite.exec("ALTER TABLE media ADD COLUMN tmdb_seasons_count INTEGER"); } catch { /* already exists */ }
 try { sqlite.exec("ALTER TABLE media ADD COLUMN track_list TEXT"); } catch { /* already exists */ }
 try { sqlite.exec("ALTER TABLE media ADD COLUMN youtube_url TEXT"); } catch { /* already exists */ }
+try { sqlite.exec("ALTER TABLE media ADD COLUMN spotify_url TEXT"); } catch { /* already exists */ }
 try { sqlite.exec("ALTER TABLE seasons ADD COLUMN want_to_watch INTEGER DEFAULT 0"); } catch { /* already exists */ }
 try { sqlite.exec("ALTER TABLE sessions ADD COLUMN with_child INTEGER DEFAULT 0"); } catch { /* already exists */ }
 try { sqlite.exec("ALTER TABLE sessions ADD COLUMN episode_title TEXT"); } catch { /* already exists */ }

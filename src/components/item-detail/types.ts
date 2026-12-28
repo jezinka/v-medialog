@@ -16,6 +16,8 @@ export interface MediaData {
   ol_key: string | null;
   /** Podcasts: the YouTube channel */
   youtube_url: string | null;
+  /** Podcasts: the show on Spotify */
+  spotify_url: string | null;
   description: string | null;
   genres: string | null;
   vote_average: number | null;
