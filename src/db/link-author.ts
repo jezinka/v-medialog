@@ -18,12 +18,22 @@ export function linkAuthor(db: Database.Database, mediaId: number) {
     .run(mediaId, personId, authorRole(media.media_type));
 }
 
-/** Links all media still without people, and turns people saved as a record's director or author into its artist. */
+/** Moves the author's link to the role of the media's current type, after a change from `oldType`. */
+export function updateAuthorRole(db: Database.Database, mediaId: number, oldType: string) {
+  const media = db.prepare(`SELECT author, media_type FROM media WHERE id=?`).get(mediaId) as { author: string | null; media_type: string } | undefined;
+  if (!media?.author) return;
+  db.prepare(`UPDATE media_persons SET role=? WHERE media_id=? AND role=? AND person_id=(SELECT id FROM persons WHERE name=?)`)
+    .run(authorRole(media.media_type), mediaId, authorRole(oldType), media.author.trim());
+}
+
+/** Links all media still without people, and fixes people saved as directors of records and podcasts. */
 export function linkMissingAuthors(db: Database.Database) {
   db.transaction(() => {
     db.exec(`
       UPDATE media_persons SET role='artist'
-      WHERE role IN ('director', 'author') AND media_id IN (SELECT id FROM media WHERE media_type='record')
+      WHERE role IN ('director', 'author') AND media_id IN (SELECT id FROM media WHERE media_type='record');
+      UPDATE media_persons SET role='author'
+      WHERE role='director' AND media_id IN (SELECT id FROM media WHERE media_type='podcast')
     `);
     const rows = db.prepare(`
       SELECT id FROM media WHERE trim(coalesce(author, '')) <> ''

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import CoverImg from "./CoverImg";
-import { formatDate, MEDIA_TYPE_EMOJI, MONTH_NAMES } from "@/lib/utils";
+import { BOOK_TYPES, formatDate, ITUNES_TYPES, MEDIA_TYPE_EMOJI, MONTH_NAMES } from "@/lib/utils";
 import { dateKey, monthCells } from "@/lib/calendar-days";
 import MonthGrid from "./MonthGrid";
 import { toast } from "./Toast";
@@ -52,9 +52,8 @@ interface Props {
   onOpenMedia?: (mediaId: number) => void;
 }
 
-const SCREEN_AND_GAME_ROLES = ["actor", "director", "creator"];
-const BOOK_ROLES = ["author"];
-const RECORD_ROLES = ["artist"];
+/** Sections by media type; other types go under "Filmy i seriale" */
+const SECTION_TYPES = [...BOOK_TYPES, ...ITUNES_TYPES];
 
 function formatWatchDates(raw: string | null): string | null {
   if (!raw) return null;
@@ -160,9 +159,10 @@ export default function PersonDetailPage({ personId, onBack, onOpenMedia }: Prop
 
   const uniqueRoles = [...new Set(person.media.map((m) => m.role))];
 
-  const screenEntries = person.media.filter((m) => SCREEN_AND_GAME_ROLES.includes(m.role));
-  const bookEntries = person.media.filter((m) => BOOK_ROLES.includes(m.role));
-  const recordEntries = person.media.filter((m) => RECORD_ROLES.includes(m.role));
+  const screenEntries = person.media.filter((m) => !SECTION_TYPES.includes(m.media_type));
+  const bookEntries = person.media.filter((m) => BOOK_TYPES.includes(m.media_type));
+  const recordEntries = person.media.filter((m) => m.media_type === "record");
+  const podcastEntries = person.media.filter((m) => m.media_type === "podcast");
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
@@ -236,6 +236,22 @@ export default function PersonDetailPage({ personId, onBack, onOpenMedia }: Prop
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Płyty</h2>
           <div className="flex flex-wrap gap-2">
             {recordEntries.map((entry) => (
+              <MediaTile
+                key={`${entry.media_id}-${entry.role}`}
+                entry={entry}
+                onClick={onOpenMedia ? () => onOpenMedia(entry.media_id) : undefined}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Section: Podcasty */}
+      {podcastEntries.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Podcasty</h2>
+          <div className="flex flex-wrap gap-2">
+            {podcastEntries.map((entry) => (
               <MediaTile
                 key={`${entry.media_id}-${entry.role}`}
                 entry={entry}

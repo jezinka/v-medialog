@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
-import { linkAuthor, linkMissingAuthors } from "./link-author.ts";
+import { linkAuthor, linkMissingAuthors, updateAuthorRole } from "./link-author.ts";
 
 function testDb() {
   const db = new Database(":memory:");
@@ -45,5 +45,27 @@ test("linkMissingAuthors links what is unlinked and fixes the role on records on
     { media_id: 2, name: "Queen", role: "artist" },
     { media_id: 3, name: "Olga Tokarczuk", role: "author" },
     { media_id: 6, name: "Reżyser", role: "director" },
+  ]);
+});
+
+test("linkMissingAuthors turns a podcast's director into its author", () => {
+  const db = testDb();
+  db.exec(`
+    INSERT INTO media VALUES (6, 'Queen', 'podcast', NULL, NULL);
+    INSERT INTO media_persons VALUES (1, 6, 1, 'director', NULL, 0);
+  `);
+  linkMissingAuthors(db);
+  assert.deepEqual(links(db).at(-1), { media_id: 6, name: "Queen", role: "author" });
+});
+
+test("updateAuthorRole follows a changed type for the author only", () => {
+  const db = testDb();
+  db.exec(`
+    INSERT INTO persons VALUES (2, 'Ktoś inny');
+    INSERT INTO media_persons VALUES (1, 1, 1, 'author', NULL, 0), (2, 1, 2, 'author', NULL, 1);
+  `);
+  updateAuthorRole(db, 1, "book");
+  assert.deepEqual(db.prepare(`SELECT person_id, role FROM media_persons ORDER BY id`).all(), [
+    { person_id: 1, role: "artist" }, { person_id: 2, role: "author" },
   ]);
 });

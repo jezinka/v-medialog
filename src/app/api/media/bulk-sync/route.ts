@@ -163,8 +163,11 @@ export async function POST(request: NextRequest) {
     if (mediaIds?.length) {
       query += ` WHERE id IN (${mediaIds.map(() => "?").join(",")})`;
       args.push(...mediaIds);
-    } else if (skipSynced) {
-      query += ` WHERE external_synced_at IS NULL`;
+    } else {
+      const types = [...SCREEN_TYPES, ...ITUNES_TYPES];
+      query += ` WHERE media_type IN (${types.map(() => "?").join(",")})`;
+      args.push(...types);
+      if (skipSynced) query += ` AND external_synced_at IS NULL`;
     }
     query += ` ORDER BY title`;
 

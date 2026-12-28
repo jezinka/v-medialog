@@ -7,7 +7,9 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 ## Niewdrożone
 
 - Płyta łączy się z wykonawcą od razu po dodaniu, a nie dopiero po otwarciu jej strony, i nie traci przy tym roku wydania ani gatunku. Tak samo książki i inne tytuły z autorem; już dodane połączą się przy pierwszym uruchomieniu.
-- Wykonawca płyty jest opisany jako „Wykonawca”, a nie „Reżyser”: jego płyty stoją pod nagłówkiem „Płyty”, a na liście osób jest filtr „Wykonawcy”.
+- Wykonawca płyty jest opisany jako „Wykonawca”, a nie „Reżyser”: jego płyty stoją pod nagłówkiem „Płyty”, a na liście osób jest filtr „Wykonawcy”. Twórca podcastu to „Autor”, a podcasty mają na jego stronie własny nagłówek.
+- Zmiana typu tytułu (np. z książki na płytę) zmienia też rolę jego autora.
+- Masowa synchronizacja pomija typy, których nie obsługuje (książki, komiksy, gry, sztuki), zamiast zgłaszać je jako błędy.
 - Kliknięcie ikonki domu (logo MediaLog) w nagłówku przenosi na stronę główną.
 - Tytuły zaczynające się symbolem (np. „÷”, „+”) dostają na półce literkę „#” razem z cyframi, zamiast litery z dalszej części tytułu.
 - Okładki można wgrywać i pobierać w formacie AVIF.
