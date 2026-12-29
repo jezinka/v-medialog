@@ -54,6 +54,16 @@ export default function Statistics({ items, onOpen }: { items: MediaItem[]; onOp
           {years.map((y) => (
             <button key={y} onClick={() => setPicked(y)} aria-pressed={year === y} className={pill(year === y)}>{y}</button>
           ))}
+          {filtered.some((i) => i.coverUrl) && (
+            <a
+              href={`/api/calendar-covers?${year == null ? "all=1" : `year=${year}`}`}
+              download
+              title={year == null ? "Pobierz okładki ze wszystkich lat (ZIP)" : `Pobierz okładki z ${year} roku (ZIP)`}
+              className="ml-auto text-xs text-gray-500 hover:text-gray-800"
+            >
+              ⬇ Okładki
+            </a>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {counters.filter(({ key, count, always }) => always || count > 0 || key === only).map(({ key, label, count }) => (
