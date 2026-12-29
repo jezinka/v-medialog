@@ -55,12 +55,13 @@ async function* coverFiles(covers: Cover[]): AsyncGenerator<ZipFile> {
       const folder = media_type ? `${FOLDERS[media_type] ?? "Inne"}/` : "";
       const number = (counts.get(folder) ?? 0) + 1;
       counts.set(folder, number);
+      const place = `${folder}${String(number).padStart(digits, "0")}`;
       if (result.status === "rejected") {
-        failed.push(`${title}: ${result.reason instanceof Error ? result.reason.message : "nieznany błąd"}`);
+        failed.push(`${place} ${title}: ${result.reason instanceof Error ? result.reason.message : "nieznany błąd"}`);
         continue;
       }
       const safeTitle = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80) || "okladka";
-      yield { name: `${folder}${String(number).padStart(digits, "0")}-${safeTitle}${result.value.extension}`, data: result.value.data };
+      yield { name: `${place}-${safeTitle}${result.value.extension}`, data: result.value.data };
     }
   }
   if (failed.length > 0) yield { name: "brakujace-okladki.txt", data: Buffer.from(failed.join("\n")) };

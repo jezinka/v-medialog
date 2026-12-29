@@ -25,7 +25,7 @@ export async function* zipChunks(files: AsyncIterable<ZipFile>): AsyncGenerator<
 
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(0x0314, 4); // made on Unix: unzip garbles UTF-8 names marked as MS-DOS
     central.writeUInt16LE(20, 6);
     central.writeUInt16LE(0x0800, 8);
     central.writeUInt16LE(0, 10);
@@ -33,6 +33,7 @@ export async function* zipChunks(files: AsyncIterable<ZipFile>): AsyncGenerator<
     central.writeUInt32LE(data.length, 20);
     central.writeUInt32LE(data.length, 24);
     central.writeUInt16LE(filename.length, 28);
+    central.writeUInt32LE((0o100644 << 16) >>> 0, 38); // Unix mode: a regular file, rw-r--r--
     central.writeUInt32LE(offset, 42);
     centralDirectory.push(central, filename);
     offset += local.length + filename.length + data.length;

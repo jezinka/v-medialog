@@ -16,6 +16,9 @@ test("zipChunks writes a directory that points at every file", async () => {
   assert.equal(entry + zip.readUInt32LE(end + 12), end);
   for (const { name, data } of files) {
     assert.equal(zip.readUInt32LE(entry), 0x02014b50);
+    // Unix origin and a readable mode, or unzip garbles Polish names
+    assert.equal(zip[entry + 5], 3);
+    assert.equal(zip.readUInt32LE(entry + 38) >>> 16, 0o100644);
     assert.equal(zip.readUInt32LE(entry + 16), crc32(data));
     const nameLength = zip.readUInt16LE(entry + 28);
     assert.equal(zip.toString("utf8", entry + 46, entry + 46 + nameLength), name);
