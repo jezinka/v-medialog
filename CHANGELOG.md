@@ -6,7 +6,7 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
-- Okładki pobrane ze statystyk leżą w archiwum ZIP w osobnych folderach na każdy typ: „Książki”, „Komiksy”, „Filmy”, „Filmy animowane” itd. Numery plików biegną osobno w każdym folderze.
+- Okładki pobrane ze statystyk leżą w archiwum ZIP w osobnych folderach na każdy typ: „Książki”, „Komiksy”, „Filmy”, „Filmy animowane” itd. Numery plików biegną osobno w każdym folderze. Lista „brakujace-okladki.txt” podaje przy tytule folder i numer.
 
 ## 2026-12-29
 
