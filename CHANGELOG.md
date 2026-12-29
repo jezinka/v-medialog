@@ -6,6 +6,8 @@ Sekcje sprzed 2026-10-25 odtworzono z historii gita: daty to dni commitów, nie 
 
 ## Niewdrożone
 
+## 2026-12-29
+
 - W statystykach link „⬇ Okładki” pobiera w jednym pliku ZIP okładki wszystkiego z wybranego roku albo ze wszystkich lat, od najstarszych. Okładki, których nie udało się pobrać, wypisuje plik „brakujace-okladki.txt” w archiwum.
 
 ## 2026-12-28
