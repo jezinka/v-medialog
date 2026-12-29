@@ -7,7 +7,13 @@ import { sqlite } from "@/db";
 
 export const runtime = "nodejs";
 
-type Cover = { title: string; cover_url: string };
+/** With a media type the cover goes to that type's folder, without one to the top of the archive. */
+type Cover = { title: string; cover_url: string; media_type?: string };
+
+const FOLDERS: Record<string, string> = {
+  book: "Książki", comic: "Komiksy", movie: "Filmy", cartoon: "Filmy animowane", series: "Seriale", anime: "Anime",
+  play: "Sztuki teatralne", game: "Gry", podcast: "Podcasty", record: "Płyty",
+};
 
 function extension(url: string, contentType?: string | null): string {
   if (contentType?.includes("png")) return ".png";
@@ -39,18 +45,22 @@ async function coverData(coverUrl: string): Promise<{ data: Buffer; extension: s
 /** Reads the covers a few at a time; the ones that fail are listed in a text file at the end. */
 async function* coverFiles(covers: Cover[]): AsyncGenerator<ZipFile> {
   const digits = Math.max(2, String(covers.length).length);
+  const counts = new Map<string, number>(); // files are numbered within their folder
   const failed: string[] = [];
   for (let start = 0; start < covers.length; start += 8) {
     const batch = covers.slice(start, start + 8);
     const results = await Promise.allSettled(batch.map((cover) => coverData(cover.cover_url)));
     for (const [i, result] of results.entries()) {
-      const { title } = batch[i];
+      const { title, media_type } = batch[i];
+      const folder = media_type ? `${FOLDERS[media_type] ?? "Inne"}/` : "";
+      const number = (counts.get(folder) ?? 0) + 1;
+      counts.set(folder, number);
       if (result.status === "rejected") {
         failed.push(`${title}: ${result.reason instanceof Error ? result.reason.message : "nieznany błąd"}`);
         continue;
       }
       const safeTitle = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80) || "okladka";
-      yield { name: `${String(start + i + 1).padStart(digits, "0")}-${safeTitle}${result.value.extension}`, data: result.value.data };
+      yield { name: `${folder}${String(number).padStart(digits, "0")}-${safeTitle}${result.value.extension}`, data: result.value.data };
     }
   }
   if (failed.length > 0) yield { name: "brakujace-okladki.txt", data: Buffer.from(failed.join("\n")) };
@@ -70,7 +80,7 @@ function monthCovers(seasonIds: number[]): Cover[] {
 /** Covers of everything logged in a year (null: ever), oldest first; seasons sharing the title's cover give it once. */
 function periodCovers(year: string | null): Cover[] {
   return sqlite.prepare(`
-    SELECT m.title, COALESCE(sn.cover_url, m.cover_url) AS cover_url
+    SELECT m.title, m.media_type, COALESCE(sn.cover_url, m.cover_url) AS cover_url
     FROM sessions se
     JOIN seasons sn ON sn.id = se.season_id
     JOIN media m ON m.id = sn.media_id
